@@ -924,15 +924,23 @@
           }).then(function(r) { return r.json(); });
         }
 
+        var tStartRpc = Date.now();
         var reqPromise = isExternalServer
           ? fetch('/api/admin/rpc', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ fn: fn, args: args })
             }).then(function(r) {
-              if (!r.ok) return callGasDirect();
+              if (!r.ok) {
+                // Non rieseguire una seconda volta se il server ha già lavorato per >3s (evita doppie modifiche su timeout proxy)
+                if (Date.now() - tStartRpc < 3000) return callGasDirect();
+                throw new Error('HTTP ' + r.status);
+              }
               return r.json();
-            }).catch(function() { return callGasDirect(); })
+            }).catch(function(err) {
+              if (Date.now() - tStartRpc < 3000) return callGasDirect();
+              throw err;
+            })
           : callGasDirect();
 
         reqPromise
