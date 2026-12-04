@@ -1631,13 +1631,13 @@ function scaricaExcel0501() {
   var meseStr = anno + '-' + String(mese).padStart(2, '0') + '-01';
   aoa[0][0] = 'AZIENDA';
   aoa[1][0] = 'AZIENDA';
-  aoa[1][6] = '501 AMR SRL';
-  aoa[1][12] = 'MESE DI';
-  aoa[1][18] = meseStr;
-  aoa[1][24] = 'AZIENDA';
-  aoa[1][30] = '501 AMR SRL';
-  aoa[1][36] = 'MESE DI';
-  aoa[1][42] = meseStr;
+  if (totCols > 6)  aoa[1][6] = '501 AMR SRL';
+  if (totCols > 12) aoa[1][12] = 'MESE DI';
+  if (totCols > 18) aoa[1][18] = meseStr;
+  if (totCols > 24) aoa[1][24] = 'AZIENDA';
+  if (totCols > 30) aoa[1][30] = '501 AMR SRL';
+  if (totCols > 36) aoa[1][36] = 'MESE DI';
+  if (totCols > 42) aoa[1][42] = meseStr;
 
   var conMensa = { 'Andrea Moscon': true, 'Maurizio Nordio': true, 'Giovanni Fregona': true, 'Mohammed Draij': true };
 

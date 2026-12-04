@@ -474,7 +474,6 @@ TEAM_USERS = [
     {"id": "71489364", "name": "Gary Innocente", "keywords": ["gary innocente", "gary", "innocente", "ordini", "ufficio ordini"]},
     {"id": "71533482", "name": "Massimo Recchia", "keywords": ["massimo recchia", "massimo", "info", "commerciale"]},
     {"id": "71533503", "name": "Maurizio Nordio", "keywords": ["maurizio", "nordio", "maurizio nordio", "produzione"]},
-    {"id": "71533953", "name": "Andrea Moscon", "keywords": ["andrea", "moscon", "andrea moscon", "finiture"]},
     {"id": "71533986", "name": "Taglio AMR", "keywords": ["tagga taglio", "avvisa taglio", "reparto taglio"]},
     {"id": "78115008", "name": "Antonio Ambrosino", "keywords": ["antonio", "ambrosino", "sicurezza", "hse"]},
     {"id": "78744209", "name": "Jamal Sriti", "keywords": ["jamal", "sriti", "verniciatura"]}

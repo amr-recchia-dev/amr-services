@@ -61,15 +61,7 @@ AUTH_USERS = {
     },
 
     # ── 2. Dipendenti Reparti Operativi & Officina ──
-    "8173": {
-        "pin": "8173",
-        "name": "Andrea Moscon",
-        "email": "andreamoscon81@gmail.com",
-        "department": "Finiture",
-        "is_commercial": False,
-        "monday_id": "71533953",
-        "label": "Reparto Finiture"
-    },
+    # (Andrea Moscon - PIN 8173 rimosso dal 03/12/2026 per cessazione rapporto)
     "2365": {
         "pin": "2365",
         "name": "Antonio Ambrosino",
