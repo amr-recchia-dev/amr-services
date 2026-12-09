@@ -183,7 +183,7 @@ def _fetch_notified_ids_from_imap() -> dict:
                         x_ids = (hdr_msg.get("X-Sentinella-IDs") or "").strip()
                         if x_ids:
                             for item in x_ids.split(";"):
-                                item = item.strip()
+                                item = re.sub(r"\s+", " ", item).strip()
                                 if item:
                                     found[item] = "imap-header-recovered"
                             continue
@@ -445,9 +445,10 @@ def collect_anomalies(now: datetime.datetime = None) -> list[dict]:
 
     # 3. Controllo istantaneo giornate feriali scoperte (0h lavorate e nessun giustificativo approvato)
     festivi_fissi = {(1, 1), (1, 6), (4, 25), (5, 1), (6, 2), (8, 15), (11, 1), (12, 8), (12, 25), (12, 26)}
+    ponti_aziendali = {datetime.date(2026, 12, 7)}
     for emp in all_emps:
         emp_name = emp["name"]
-        if any(x in emp_name.lower() for x in ("ambrosino", "semenzin")):
+        if any(x in emp_name.lower() for x in ("ambrosino", "semenzin", "moscon")):
             continue
         rep = presenze_service.calculate_employee_report(
             pin=emp["pin"],
@@ -457,7 +458,7 @@ def collect_anomalies(now: datetime.datetime = None) -> list[dict]:
 
         for day_num in range(1, today.day):
             d_check = datetime.date(today.year, today.month, day_num)
-            if d_check.weekday() >= 5 or (d_check.month, d_check.day) in festivi_fissi:
+            if d_check.weekday() >= 5 or (d_check.month, d_check.day) in festivi_fissi or d_check in ponti_aziendali:
                 continue
             if not _is_day_ready_for_offline_aligned_check(d_check, now):
                 continue
