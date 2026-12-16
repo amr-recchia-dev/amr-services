@@ -1,0 +1,1248 @@
+"""
+voice_cockpit_engine.py - Motore AI Vocale Universale (Schema-Aware) per le 8 Nuove Schede Monday AMR
+=====================================================================================================
+Gestisce:
+- Introspezione dinamica di TUTTE le colonne, i label ammessi, i gruppi e gli utenti delle 8 nuove schede NEW.
+- Blocco assoluto (FORBIDDEN_BOARDS) sulle 6 vecchie schede attualmente in uso.
+- Permessi granulari (RBAC) basati sul profilo PIN aziendale (user_auth.py).
+- Trascrizione multilingua nativa con Gemini Flash (Italiano + Arabo / Darija / Tunisino).
+- Pianificazione strutturata multi-colonna / multi-scheda (update, create, move_group, query in lettura).
+- Validazione deterministica di ogni tipo di colonna Monday prima della conferma 1-tap.
+- Esecuzione sicura tramite action_token monouso con possibilità di deselezionare singole modifiche.
+"""
+
+from __future__ import annotations
+import os
+import re
+import json
+import time
+import uuid
+import base64
+import difflib
+import logging
+import datetime
+import threading
+import zoneinfo
+import requests
+from dotenv import load_dotenv
+
+from user_auth import AUTH_USERS, get_user_by_pin
+
+load_dotenv()
+logger = logging.getLogger("voice_cockpit")
+if not logger.handlers:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] [COCKPIT] %(message)s")
+
+MONDAY_TOKEN = os.getenv("MONDAY_API_TOKEN")
+MONDAY_API_URL = "https://api.monday.com/v2"
+TZ_ROME = zoneinfo.ZoneInfo("Europe/Rome")
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SICUREZZA ASSOLUTA: WHITELIST 8 NUOVE SCHEDE + BLACKLIST 6 VECCHIE SCHEDE
+# ═══════════════════════════════════════════════════════════════════════════
+FORBIDDEN_BOARDS = {
+    "1865049112",  # Vecchia COMMERCIALE
+    "1865197409",  # Vecchia GESTIONE PROGETTI
+    "1865050352",  # Vecchia PRODUZIONE
+    "1988908927",  # Vecchia PROGETTAZIONE
+    "1865824381",  # Vecchia AMMINISTRAZIONE
+    "1853605641",  # Vecchia LOGISTICA
+    "1811152353",  # Vecchia CONTESTAZIONI
+}
+
+NEW_BOARDS_CATALOG: dict[str, dict] = {
+    "2133436509": {
+        "id": "2133436509",
+        "name": "NEW COMMERCIALE",
+        "short": "Commerciale",
+        "order": 1,
+        "access": "commercial",
+        "commessa_col": "text_mm51yvbk",
+        "primary_status_col": "label_mkn37zp7",
+        "date_col": "date4",
+    },
+    "5089194104": {
+        "id": "5089194104",
+        "name": "PROGETTAZIONE NEW",
+        "short": "Progettazione",
+        "order": 2,
+        "access": "management",
+        "commessa_col": "text_mm7nfz5s",
+        "primary_status_col": "color_mkrmmwmw",
+        "date_col": "date_mm7navx4",
+    },
+    "2136092569": {
+        "id": "2136092569",
+        "name": "GESTIONE PROGETTI NEW",
+        "short": "Gestione Progetti",
+        "order": 3,
+        "access": "management",
+        "commessa_col": "text_mm51yk45",
+        "primary_status_col": "color_mm45raj9",
+        "date_col": "date4",
+    },
+    "5086546323": {
+        "id": "5086546323",
+        "name": "TAGLIO E FRESA",
+        "short": "Taglio & Fresa",
+        "order": 4,
+        "access": "all",
+        "commessa_col": "text_mkvq6d5t",
+        "primary_status_col": "color_mkwq254a",
+        "date_col": "date_mkwq7a73",
+    },
+    "5088215890": {
+        "id": "5088215890",
+        "name": "FINITURE",
+        "short": "Finiture",
+        "order": 5,
+        "access": "all",
+        "commessa_col": "text_mkvq6d5t",
+        "primary_status_col": "color_mkwq254a",
+        "date_col": "date_mkwq7a73",
+    },
+    "5110293635": {
+        "id": "5110293635",
+        "name": "CQ & IMBALLAGGIO",
+        "short": "CQ & Imballo",
+        "order": 6,
+        "access": "all",
+        "commessa_col": "text_mma266ad",
+        "primary_status_col": "color_mma2b1z4",
+        "date_col": "date_mma2rp9",
+    },
+    "5110293640": {
+        "id": "5110293640",
+        "name": "LOGISTICA NEW",
+        "short": "Logistica",
+        "order": 7,
+        "access": "all",
+        "commessa_col": "text_mma25cp",
+        "primary_status_col": "color_mma2tsaw",
+        "date_col": "date_mma2b5xq",
+    },
+    "5107455153": {
+        "id": "5107455153",
+        "name": "AMMINISTRAZIONE NEW",
+        "short": "Amministrazione",
+        "order": 8,
+        "access": "commercial",
+        "commessa_col": "text_mm8y3t4q",
+        "primary_status_col": "color_mm8yk54d",
+        "date_col": "date_mm8ymb9n",
+    },
+}
+
+EDITABLE_COLUMN_TYPES = {
+    "status",
+    "dropdown",
+    "date",
+    "timeline",
+    "numbers",
+    "text",
+    "long_text",
+    "email",
+    "phone",
+    "link",
+    "people",
+}
+
+# Cache & Pending Action Store
+_cache_lock = threading.RLock()
+_schema_cache: dict = {"data": {}, "ts": 0.0}
+_users_cache: dict = {"data": [], "ts": 0.0}
+_items_cache: dict[str, dict] = {}  # board_id -> {"items": [...], "ts": float}
+
+_pending_lock = threading.Lock()
+_pending_plans: dict[str, dict] = {}  # token -> plan dict
+
+SCHEMA_TTL = 300.0
+USERS_TTL = 600.0
+ITEMS_TTL = 25.0
+PENDING_TTL = 600.0
+
+
+def _monday_headers() -> dict:
+    return {
+        "Authorization": os.getenv("MONDAY_API_TOKEN") or MONDAY_TOKEN or "",
+        "API-Version": "2024-10",
+        "Content-Type": "application/json",
+    }
+
+
+def monday_query(query: str, variables: dict | None = None) -> dict:
+    """Wrapper sicuro verso Monday.com GraphQL: blocca qualsiasi riferimento alle 6 vecchie board."""
+    for fb in FORBIDDEN_BOARDS:
+        if fb in query or (variables and any(fb in str(v) for v in variables.values())):
+            raise ValueError(f"SICUREZZA: accesso negato alla vecchia scheda protetta {fb}")
+
+    payload: dict = {"query": query}
+    if variables:
+        payload["variables"] = variables
+
+    for attempt in range(3):
+        try:
+            resp = requests.post(MONDAY_API_URL, headers=_monday_headers(), json=payload, timeout=25)
+            if resp.status_code == 200:
+                data = resp.json()
+                if "errors" in data:
+                    logger.warning("Monday API errors: %s", data["errors"])
+                return data
+            time.sleep(1.5 * (attempt + 1))
+        except Exception as e:
+            logger.error("Monday request error (attempt %d): %s", attempt + 1, e)
+            time.sleep(1.5)
+    return {}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# RBAC: PERMESSI SULLE 8 NUOVE SCHEDE PER RUOLO / PIN
+# ═══════════════════════════════════════════════════════════════════════════
+
+def get_user_role_tier(user: dict | None) -> str:
+    """Restituisce 'commercial', 'management' oppure 'operator'."""
+    if not user:
+        return "none"
+    if user.get("is_commercial"):
+        return "commercial"
+    dept = (user.get("department") or "").lower()
+    if any(k in dept for k in ("capo produzione", "progettazione", "direzione")):
+        return "management"
+    return "operator"
+
+
+def get_allowed_board_ids(user: dict | None) -> list[str]:
+    """Restituisce l'elenco ordinato degli ID delle nuove board accessibili all'utente."""
+    tier = get_user_role_tier(user)
+    if tier == "none":
+        return []
+    allowed = []
+    for bid, meta in sorted(NEW_BOARDS_CATALOG.items(), key=lambda kv: kv[1]["order"]):
+        acc = meta["access"]
+        if tier == "commercial":
+            allowed.append(bid)
+        elif tier == "management" and acc in ("management", "all"):
+            allowed.append(bid)
+        elif tier == "operator" and acc == "all":
+            allowed.append(bid)
+    return allowed
+
+
+def can_access_new_board(user: dict | None, board_id: str) -> tuple[bool, str]:
+    bid = str(board_id)
+    if bid in FORBIDDEN_BOARDS:
+        return False, "Questa è una vecchia scheda protetta: il Cockpit Vocale opera esclusivamente sulle 8 nuove schede."
+    if bid not in NEW_BOARDS_CATALOG:
+        return False, f"Scheda {bid} non presente tra le 8 nuove schede gestite."
+    if bid in get_allowed_board_ids(user):
+        return True, ""
+    bname = NEW_BOARDS_CATALOG[bid]["name"]
+    uname = (user or {}).get("name", "Utente")
+    return False, f"Accesso riservato: '{uname}' non è autorizzato a leggere o modificare la scheda {bname}."
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# INTROSPEZIONE DINAMICA SCHEMA + UTENTI + COMMESSE
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _parse_column_options(col_type: str, settings_str: str) -> list[str]:
+    """Estrae i label ammessi per colonne status e dropdown."""
+    if not settings_str:
+        return []
+    try:
+        s = json.loads(settings_str)
+    except Exception:
+        return []
+    if col_type == "status":
+        labels = s.get("labels") or {}
+        if isinstance(labels, dict):
+            return [str(v).strip() for v in labels.values() if str(v).strip()]
+    elif col_type == "dropdown":
+        labels = s.get("labels") or []
+        if isinstance(labels, list):
+            return [str(x.get("name", "")).strip() for x in labels if isinstance(x, dict) and str(x.get("name", "")).strip()]
+    return []
+
+
+def get_board_schemas(force: bool = False) -> dict[str, dict]:
+    """Restituisce lo schema completo (gruppi + tutte le colonne + label ammessi) di tutte le 8 nuove board."""
+    with _cache_lock:
+        now = time.time()
+        if not force and _schema_cache["data"] and (now - _schema_cache["ts"]) < SCHEMA_TTL:
+            return _schema_cache["data"]
+
+    ids_list = [int(b) for b in NEW_BOARDS_CATALOG.keys()]
+    q = f"""
+    query {{
+      boards(ids: {json.dumps(ids_list)}) {{
+        id
+        name
+        groups {{ id title color }}
+        columns {{ id title type settings_str }}
+      }}
+    }}
+    """
+    res = monday_query(q)
+    boards = res.get("data", {}).get("boards", [])
+    schemas: dict[str, dict] = {}
+    for b in boards:
+        bid = str(b["id"])
+        if bid not in NEW_BOARDS_CATALOG:
+            continue
+        meta = NEW_BOARDS_CATALOG[bid]
+        cols_list = []
+        cols_by_id = {}
+        for c in b.get("columns", []):
+            ctype = c.get("type", "")
+            opts = _parse_column_options(ctype, c.get("settings_str") or "")
+            col_obj = {
+                "id": c["id"],
+                "title": c["title"],
+                "type": ctype,
+                "editable": ctype in EDITABLE_COLUMN_TYPES,
+                "options": opts,
+            }
+            cols_list.append(col_obj)
+            cols_by_id[c["id"]] = col_obj
+
+        groups_list = [{"id": g["id"], "title": g["title"], "color": g.get("color", "")} for g in b.get("groups", [])]
+        schemas[bid] = {
+            **meta,
+            "groups": groups_list,
+            "groups_by_id": {g["id"]: g for g in groups_list},
+            "columns": cols_list,
+            "columns_by_id": cols_by_id,
+        }
+
+    with _cache_lock:
+        if schemas:
+            _schema_cache["data"] = schemas
+            _schema_cache["ts"] = time.time()
+        return _schema_cache["data"]
+
+
+def get_workspace_users(force: bool = False) -> list[dict]:
+    """Restituisce gli utenti reali Monday.com per popolare le colonne 'people'."""
+    with _cache_lock:
+        now = time.time()
+        if not force and _users_cache["data"] and (now - _users_cache["ts"]) < USERS_TTL:
+            return _users_cache["data"]
+
+    q = "query { users(limit: 100) { id name email enabled } }"
+    res = monday_query(q)
+    users = []
+    for u in res.get("data", {}).get("users", []):
+        if u.get("enabled", True):
+            users.append({
+                "id": str(u["id"]),
+                "name": (u.get("name") or "").strip(),
+                "email": (u.get("email") or "").strip().lower(),
+            })
+    with _cache_lock:
+        if users:
+            _users_cache["data"] = users
+            _users_cache["ts"] = time.time()
+        return _users_cache["data"]
+
+
+def invalidate_board_cache(board_id: str | None = None) -> None:
+    with _cache_lock:
+        if board_id:
+            _items_cache.pop(str(board_id), None)
+        else:
+            _items_cache.clear()
+
+
+def get_board_items(board_id: str, force: bool = False) -> list[dict]:
+    """Legge gli elementi attivi di una delle 8 nuove board (con cache breve 25s)."""
+    bid = str(board_id)
+    if bid not in NEW_BOARDS_CATALOG:
+        return []
+    with _cache_lock:
+        entry = _items_cache.get(bid)
+        if not force and entry and (time.time() - entry["ts"]) < ITEMS_TTL:
+            return entry["items"]
+
+    q = f"""
+    query {{
+      boards(ids: [{bid}]) {{
+        items_page(limit: 120) {{
+          items {{
+            id
+            name
+            updated_at
+            group {{ id title }}
+            column_values {{
+              id
+              text
+              value
+              type
+              column {{ title }}
+            }}
+          }}
+        }}
+      }}
+    }}
+    """
+    res = monday_query(q)
+    boards = res.get("data", {}).get("boards", [])
+    raw_items = (boards[0].get("items_page") or {}).get("items", []) if boards else []
+    meta = NEW_BOARDS_CATALOG[bid]
+    items = []
+    for it in raw_items:
+        cols_map = {}
+        cols_detail = []
+        for cv in it.get("column_values", []):
+            cid = cv["id"]
+            txt = (cv.get("text") or "").strip()
+            cols_map[cid] = {
+                "id": cid,
+                "title": (cv.get("column") or {}).get("title") or cid,
+                "type": cv.get("type") or "",
+                "text": txt,
+                "value": cv.get("value"),
+            }
+            cols_detail.append(cols_map[cid])
+
+        commessa = (cols_map.get(meta["commessa_col"], {}).get("text") or "").strip()
+        primary_status = (cols_map.get(meta["primary_status_col"], {}).get("text") or "").strip()
+        due_date = (cols_map.get(meta["date_col"], {}).get("text") or "").strip()
+
+        items.append({
+            "id": str(it["id"]),
+            "name": (it.get("name") or "").strip(),
+            "board_id": bid,
+            "board_name": meta["name"],
+            "group_id": (it.get("group") or {}).get("id") or "",
+            "group_title": (it.get("group") or {}).get("title") or "",
+            "commessa": commessa,
+            "primary_status": primary_status,
+            "due_date": due_date,
+            "updated_at": it.get("updated_at") or "",
+            "columns": cols_detail,
+            "columns_by_id": cols_map,
+            "monday_url": f"https://amr-srl.monday.com/boards/{bid}/pulses/{it['id']}",
+        })
+
+    # Ordina i più recenti in alto
+    items.sort(key=lambda x: x.get("updated_at") or "", reverse=True)
+    with _cache_lock:
+        _items_cache[bid] = {"items": items, "ts": time.time()}
+    return items
+
+
+def get_cockpit_bootstrap(user: dict, board_id: str | None = None, force: bool = False) -> dict:
+    """Restituisce l'elenco delle board autorizzate, lo schema e gli item della board attiva."""
+    allowed_ids = get_allowed_board_ids(user)
+    schemas = get_board_schemas(force=force)
+    boards_summary = []
+    for bid in allowed_ids:
+        sc = schemas.get(bid)
+        if not sc:
+            continue
+        boards_summary.append({
+            "id": bid,
+            "name": sc["name"],
+            "short": sc["short"],
+            "order": sc["order"],
+            "access": sc["access"],
+            "groups": sc["groups"],
+            "columns": sc["columns"],
+            "monday_url": f"https://amr-srl.monday.com/boards/{bid}",
+        })
+
+    active_bid = str(board_id) if (board_id and str(board_id) in allowed_ids) else (allowed_ids[0] if allowed_ids else "")
+    active_items = get_board_items(active_bid, force=force) if active_bid else []
+    # Rimuovi columns_by_id dal payload JSON per risparmiare banda
+    clean_items = [{k: v for k, v in it.items() if k != "columns_by_id"} for it in active_items]
+
+    return {
+        "ok": True,
+        "user": {
+            "name": user.get("name"),
+            "department": user.get("department"),
+            "label": user.get("label"),
+            "role_tier": get_user_role_tier(user),
+            "is_commercial": bool(user.get("is_commercial")),
+        },
+        "boards": boards_summary,
+        "active_board_id": active_bid,
+        "items": clean_items,
+        "workspace_users": get_workspace_users(),
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# TRASCRIZIONE AUDIO MULTILINGUA (ITALIANO + ARABO / DARIJA / TUNISINO)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _build_commesse_hint_for_user(user: dict) -> str:
+    allowed = get_allowed_board_ids(user)
+    names = []
+    seen = set()
+    for bid in allowed:
+        for it in get_board_items(bid)[:40]:
+            nm = it["name"]
+            cm = it["commessa"]
+            key = nm.lower()
+            if key not in seen:
+                seen.add(key)
+                names.append(f"{nm} ({cm})" if cm else nm)
+            if len(names) >= 70:
+                break
+        if len(names) >= 70:
+            break
+    return ", ".join(names)
+
+
+def transcribe_audio_multilingual(audio_bytes: bytes, mime_type: str, user: dict) -> dict:
+    """Trascrive audio (Italiano, Arabo, Darija, Tunisino) via Gemini Flash con vocabolario AMR."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return {"text": "", "transcription": "", "language": "it", "error": "GEMINI_API_KEY mancante"}
+    if len(audio_bytes) < 400:
+        return {"text": "", "transcription": "", "language": "it", "error": "Audio troppo breve"}
+
+    raw_mime = (mime_type or "audio/webm").split(";")[0].strip().lower()
+    clean_mime = "audio/webm"
+    for candidate in ("audio/mp4", "audio/webm", "audio/ogg", "audio/wav", "audio/aac", "audio/mpeg"):
+        if candidate.split("/")[1] in raw_mime:
+            clean_mime = candidate
+            break
+
+    b64_audio = base64.b64encode(audio_bytes).decode("utf-8")
+    hint = _build_commesse_hint_for_user(user)
+    staff_names = ", ".join(sorted({u["name"] for u in AUTH_USERS.values() if u["name"] != "Operatore Produzione"}))
+
+    prompt = (
+        "Sei il trascrittore vocale industriale dell'azienda italiana AMR Recchia S.r.l.\n"
+        "Schede gestionali: NEW COMMERCIALE, PROGETTAZIONE NEW, GESTIONE PROGETTI NEW, TAGLIO E FRESA, FINITURE, CQ & IMBALLAGGIO, LOGISTICA NEW, AMMINISTRAZIONE NEW.\n"
+        f"Dipendenti AMR: {staff_names}.\n"
+        f"Commesse attive recenti: {hint}.\n"
+        "L'operatore può parlare in italiano, in arabo (standard o dialetto marocchino/darija o tunisino) o misto.\n"
+        "Restituisci ESCLUSIVAMENTE un JSON valido:\n"
+        '{"language": "it"|"ar"|"mixed", "transcription": "trascrizione letterale nella lingua originale", "italian_translation": "traduzione fedele e chiara in italiano con nomi esatti di commesse, schede, colonne, date, cifre e stati"}\n'
+        "Se l'audio è già in italiano, 'italian_translation' coincide con 'transcription'."
+    )
+
+    for model in ("gemini-2.5-flash", "gemini-3.1-flash-lite-preview", "gemini-flash-lite-latest", "gemini-flash-latest"):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"inline_data": {"mime_type": clean_mime, "data": b64_audio}},
+                    {"text": prompt},
+                ]
+            }],
+            "generationConfig": {"temperature": 0.1, "response_mime_type": "application/json"},
+        }
+        try:
+            resp = requests.post(url, json=payload, timeout=25)
+            if resp.status_code == 200:
+                parts = resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                if parts:
+                    txt = (parts[0].get("text") or "").strip()
+                    parsed = json.loads(txt)
+                    trans = (parsed.get("transcription") or "").strip()
+                    it_txt = (parsed.get("italian_translation") or trans).strip()
+                    lang = parsed.get("language") or "it"
+                    return {"text": it_txt, "transcription": trans or it_txt, "language": lang}
+        except Exception as e:
+            logger.warning("Gemini audio (%s) errore: %s", model, e)
+
+    return {"text": "", "transcription": "", "language": "it", "error": "Trascrizione non riuscita"}
+
+
+def translate_text_if_arabic(text: str) -> dict:
+    """Se il testo digitato contiene caratteri arabi, lo traduce in italiano."""
+    if not text or not re.search(r"[\u0600-\u06FF]", text):
+        return {"text": text, "transcription": text, "language": "it"}
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return {"text": text, "transcription": text, "language": "ar"}
+    prompt = (
+        f'Traduci in italiano operativo per AMR Recchia (gestione commesse Monday) questa frase araba: "{text}". '
+        'Rispondi solo JSON: {"italian_translation": "..."}'
+    )
+    for model in ("gemini-2.5-flash", "gemini-3.1-flash-lite-preview", "gemini-flash-lite-latest", "gemini-flash-latest"):
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            r = requests.post(url, json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.1, "response_mime_type": "application/json"},
+            }, timeout=12)
+            if r.status_code == 200:
+                parsed = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+                it_t = (parsed.get("italian_translation") or text).strip()
+                return {"text": it_t, "transcription": text, "language": "ar"}
+        except Exception:
+            continue
+    return {"text": text, "transcription": text, "language": "ar"}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# VALIDAZIONE DETERMINISTICA COLONNE MONDAY
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _best_label_match(raw_value: str, options: list[str]) -> str | None:
+    if not raw_value or not options:
+        return None
+    val_clean = str(raw_value).strip()
+    low = val_clean.lower()
+    for opt in options:
+        if opt.lower() == low:
+            return opt
+    # Sinonimi comuni di produzione/commerciale
+    synonyms = {
+        "ok": ["APPROVATO", "Fatto", "FATTO", "Bozza Ok", "Esecutivo Ok", "SI"],
+        "sì": ["SI", "si"],
+        "si": ["SI", "si"],
+        "finito": ["Fatto", "FATTO"],
+        "completato": ["Fatto", "FATTO"],
+        "iniziato": ["In svolgimento", "In produzione", "In corso", "IN CORSO"],
+        "in corso": ["In corso", "IN CORSO", "In svolgimento", "In produzione"],
+        "spedito": ["Spedito / In Transito", "In Transito"],
+        "in transito": ["In Transito", "Spedito / In Transito"],
+        "pagato": ["PAGATA", "PAGATO"],
+        "pagata": ["PAGATA"],
+        "fatta": ["FATTA", "FATTO", "Fatto"],
+        "emesso": ["FATTO", "DDT PRONTO"],
+        "firmato": ["FIRMATO", "DDT FIRMATO"],
+        "approvato": ["APPROVATO", "Approvato"],
+        "imballato": ["IMBALLATO"],
+        "consegnato": ["Consegnato"],
+        "urgente": ["URGENTE", "MOLTO ALTA", "⚠️️ Molto alta"],
+        "alta": ["ALTA", "Alta"],
+        "media": ["MEDIA", "Normale", "Medio"],
+        "bassa": ["BASSA", "Bassa", "Base"],
+    }
+    if low in synonyms:
+        for cand in synonyms[low]:
+            for opt in options:
+                if opt.lower() == cand.lower():
+                    return opt
+    # Substring match
+    for opt in options:
+        if low in opt.lower() or opt.lower() in low:
+            return opt
+    # Difflib fallback
+    matches = difflib.get_close_matches(low, [o.lower() for o in options], n=1, cutoff=0.6)
+    if matches:
+        for opt in options:
+            if opt.lower() == matches[0]:
+                return opt
+    return None
+
+
+def _resolve_monday_people(raw_val, workspace_users: list[dict]) -> tuple[dict | None, str]:
+    """Risolve uno o più nomi/email/ID in payload Monday people {'personsAndTeams': [...]}."""
+    names = raw_val if isinstance(raw_val, list) else [x.strip() for x in re.split(r"[,;&]+", str(raw_val)) if x.strip()]
+    resolved_ids = []
+    resolved_labels = []
+
+    # Alias rapidi per soprannomi aziendali
+    nicknames = {
+        "momo": "mohammed",
+        "giovi": "giovanni",
+        "ale": "alessandro",
+        "max": "massimo",
+        "ricky": "riccardo",
+        "riccardo": "riccardo",
+        "andrea": "3d",
+        "marchetto": "3d",
+    }
+
+    for token in names:
+        t_low = str(token).strip().lower()
+        t_low = nicknames.get(t_low, t_low)
+        matched = None
+        for u in workspace_users:
+            if u["id"] == str(token).strip() or u["email"] == t_low or u["name"].lower() == t_low:
+                matched = u
+                break
+        if not matched:
+            for u in workspace_users:
+                if t_low in u["name"].lower() or t_low in u["email"]:
+                    matched = u
+                    break
+        if not matched:
+            # Cerca anche in AUTH_USERS per recuperare monday_id
+            for au in AUTH_USERS.values():
+                if au.get("monday_id") and (t_low in au["name"].lower() or t_low in (au.get("email") or "").lower()):
+                    matched = {"id": str(au["monday_id"]), "name": au["name"]}
+                    break
+        if matched and matched["id"] not in resolved_ids:
+            resolved_ids.append(matched["id"])
+            resolved_labels.append(matched["name"])
+
+    if not resolved_ids:
+        return None, ""
+    return (
+        {"personsAndTeams": [{"id": int(uid), "kind": "person"} for uid in resolved_ids]},
+        ", ".join(resolved_labels),
+    )
+
+
+def validate_and_format_column_value(col_meta: dict, raw_value, workspace_users: list[dict]) -> tuple[bool, object, str, str]:
+    """
+    Valida e formatta un valore per una colonna Monday.
+    Ritorna: (ok, monday_json_value, human_display_value, error_reason)
+    """
+    ctype = col_meta["type"]
+    title = col_meta["title"]
+
+    if ctype == "status":
+        matched = _best_label_match(str(raw_value), col_meta.get("options", []))
+        if not matched:
+            return False, None, "", f"Valore '{raw_value}' non ammesso per '{title}'. Ammessi: {', '.join(col_meta.get('options', []))}"
+        return True, {"label": matched}, matched, ""
+
+    if ctype == "dropdown":
+        raw_list = raw_value if isinstance(raw_value, list) else [x.strip() for x in str(raw_value).split(",") if x.strip()]
+        opts = col_meta.get("options", [])
+        final_labels = []
+        for item in raw_list:
+            m = _best_label_match(str(item), opts) if opts else str(item).strip()
+            final_labels.append(m or str(item).strip())
+        if not final_labels:
+            return False, None, "", f"Nessun valore valido per dropdown '{title}'"
+        return True, {"labels": final_labels}, ", ".join(final_labels), ""
+
+    if ctype == "date":
+        s = str(raw_value).strip()[:10]
+        try:
+            datetime.date.fromisoformat(s)
+            return True, {"date": s}, s, ""
+        except Exception:
+            return False, None, "", f"Data non valida '{raw_value}' per '{title}' (atteso YYYY-MM-DD)"
+
+    if ctype == "timeline":
+        if isinstance(raw_value, dict):
+            d_from = str(raw_value.get("from", "")).strip()[:10]
+            d_to = str(raw_value.get("to", "")).strip()[:10]
+        else:
+            parts = re.findall(r"\d{4}-\d{2}-\d{2}", str(raw_value))
+            d_from = parts[0] if len(parts) >= 1 else ""
+            d_to = parts[1] if len(parts) >= 2 else d_from
+        try:
+            datetime.date.fromisoformat(d_from)
+            datetime.date.fromisoformat(d_to)
+            return True, {"from": d_from, "to": d_to}, f"{d_from} → {d_to}", ""
+        except Exception:
+            return False, None, "", f"Intervallo date non valido '{raw_value}' per '{title}'"
+
+    if ctype == "numbers":
+        s = str(raw_value).strip().replace("€", "").replace("EUR", "").replace(" ", "")
+        # Gestisce sia 4.800,50 sia 4800.50
+        if "," in s and "." in s:
+            s = s.replace(".", "").replace(",", ".")
+        elif "," in s:
+            s = s.replace(",", ".")
+        m = re.search(r"-?\d+(?:\.\d+)?", s)
+        if not m:
+            return False, None, "", f"Numero non valido '{raw_value}' per '{title}'"
+        num_str = m.group(0)
+        return True, num_str, num_str, ""
+
+    if ctype == "text":
+        s = str(raw_value).strip()
+        return True, s, s, ""
+
+    if ctype == "long_text":
+        s = str(raw_value).strip()
+        return True, {"text": s}, s, ""
+
+    if ctype == "email":
+        s = str(raw_value).strip()
+        if "@" not in s:
+            return False, None, "", f"Email non valida '{s}'"
+        return True, {"email": s, "text": s}, s, ""
+
+    if ctype == "phone":
+        clean = "".join(ch for ch in str(raw_value) if ch.isdigit() or ch == "+")
+        if not clean:
+            return False, None, "", f"Telefono non valido '{raw_value}'"
+        return True, {"phone": clean, "countryShortName": "IT"}, clean, ""
+
+    if ctype == "link":
+        url = str(raw_value).strip()
+        if not url.startswith(("http://", "https://")):
+            url = "https://" + url
+        return True, {"url": url, "text": url}, url, ""
+
+    if ctype == "people":
+        payload, disp = _resolve_monday_people(raw_value, workspace_users)
+        if not payload:
+            return False, None, "", f"Utente Monday '{raw_value}' non trovato per '{title}'"
+        return True, payload, disp, ""
+
+    return False, None, "", f"Colonna '{title}' (tipo '{ctype}') non è modificabile via comando vocale"
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# PLANNER AI UNIVERSALE (ANTEPRIMA SICURA — ZERO SCRITTURE SU MONDAY)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _build_planner_context(user: dict, active_board_id: str | None, active_item_id: str | None) -> tuple[str, dict, dict]:
+    """Costruisce il contesto compatto ma 100% completo per Gemini (schema di tutte le board autorizzate + commesse)."""
+    allowed_ids = get_allowed_board_ids(user)
+    schemas = get_board_schemas()
+    users = get_workspace_users()
+
+    boards_ctx = []
+    all_items_by_id: dict[str, dict] = {}
+    items_index = []
+
+    for bid in allowed_ids:
+        sc = schemas.get(bid)
+        if not sc:
+            continue
+        editable_cols = []
+        for c in sc["columns"]:
+            if c["editable"]:
+                col_entry = {"id": c["id"], "title": c["title"], "type": c["type"]}
+                if c["options"]:
+                    col_entry["options"] = c["options"]
+                editable_cols.append(col_entry)
+        boards_ctx.append({
+            "board_id": bid,
+            "board_name": sc["name"],
+            "groups": [{"id": g["id"], "title": g["title"]} for g in sc["groups"]],
+            "editable_columns": editable_cols,
+        })
+
+        items = get_board_items(bid)
+        for it in items[:45]:
+            all_items_by_id[f"{bid}:{it['id']}"] = it
+            summary = {
+                "board_id": bid,
+                "board_name": sc["name"],
+                "item_id": it["id"],
+                "name": it["name"],
+                "commessa": it["commessa"],
+                "group": it["group_title"],
+                "status": it["primary_status"],
+                "due_date": it["due_date"],
+            }
+            # Includi anche i campi compilati più utili per domande vocali (es. budget, colli, tracking, consegna, CQ, DDT)
+            extra = {}
+            for cid, cobj in it["columns_by_id"].items():
+                if cobj["text"] and cid not in (sc["commessa_col"], sc["primary_status_col"], sc["date_col"]):
+                    if cobj["type"] in ("status", "date", "timeline", "numbers", "text", "people") and len(cobj["text"]) <= 60:
+                        extra[cobj["title"]] = cobj["text"]
+            if extra:
+                summary["fields"] = extra
+            items_index.append(summary)
+
+    now_rome = datetime.datetime.now(TZ_ROME)
+    weekday_it = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"][now_rome.weekday()]
+
+    context_obj = {
+        "today_iso": now_rome.date().isoformat(),
+        "today_weekday": weekday_it,
+        "current_user": {
+            "name": user.get("name"),
+            "department": user.get("department"),
+            "role_tier": get_user_role_tier(user),
+        },
+        "ui_focus": {
+            "active_board_id": active_board_id or "",
+            "active_item_id": active_item_id or "",
+        },
+        "workspace_users": [{"id": u["id"], "name": u["name"]} for u in users],
+        "authorized_boards": boards_ctx,
+        "active_items": items_index,
+    }
+    return json.dumps(context_obj, ensure_ascii=False), schemas, all_items_by_id
+
+
+def plan_voice_command(
+    spoken_text: str,
+    user: dict,
+    original_text: str | None = None,
+    detected_lang: str = "it",
+    active_board_id: str | None = None,
+    active_item_id: str | None = None,
+) -> dict:
+    """
+    Analizza un comando vocale (o domanda) con Gemini Flash e costruisce un piano validato
+    SENZA eseguire nessuna modifica su Monday.com.
+    """
+    if not original_text:
+        tr = translate_text_if_arabic(spoken_text)
+        spoken_text = tr["text"]
+        original_text = tr["transcription"]
+        detected_lang = tr["language"]
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return {"ok": False, "error": "GEMINI_API_KEY non configurata sul server."}
+
+    allowed_ids = get_allowed_board_ids(user)
+    if not allowed_ids:
+        return {"ok": False, "error": "Nessuna scheda autorizzata per questo profilo."}
+
+    ctx_json, schemas, all_items_by_id = _build_planner_context(user, active_board_id, active_item_id)
+    workspace_users = get_workspace_users()
+    is_arabic = detected_lang in ("ar", "mixed") or bool(re.search(r"[\u0600-\u06FF]", original_text or ""))
+
+    system_prompt = f"""Sei l'assistente AI del Cockpit Vocale di AMR Recchia S.r.l. per gestire le 8 NUOVE schede Monday.com.
+Devi interpretare il comando vocale o la domanda dell'utente usando ESCLUSIVAMENTE le board, i gruppi, le colonne (con i loro exact column_id e exact options) e gli elementi presenti nel CONTESTO JSON qui sotto.
+
+REGOLE TASSATIVE:
+1. Scegli l'intent esatto:
+   - "query": l'utente fa una domanda di lettura/stato/report (es. "a che punto è...", "cosa parte questa settimana?", "quali commesse sono bloccate?", "quanti budget aperti abbiamo?"). Non propone modifiche.
+   - "update": l'utente vuole modificare una o più colonne, spostare di gruppo, rinominare o aggiungere una nota/commento a una o più commesse esistenti.
+   - "create": l'utente vuole creare una NUOVA commessa/elemento su una delle schede autorizzate.
+   - "clarify": la commessa nominata è ambigua (esistono più item con nome simile e non è chiaro quale) oppure manca un'informazione indispensabile.
+2. Usa SEMPRE gli esatti `board_id`, `item_id`, `column_id`, `group_id` del contesto.
+3. Per le colonne `status` e `dropdown`, scegli SEMPRE uno dei valori esatti presenti in `options`.
+4. Per le colonne `date`, usa SEMPRE `YYYY-MM-DD` (risolvi "oggi", "domani", "venerdì", "20 gennaio" rispetto a `today_iso`).
+5. Per le colonne `timeline` (es. `Giorni di Produzione`), restituisci `{{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD"}}`.
+6. Se l'utente ha selezionato una commessa nella UI (`ui_focus.active_item_id`) e NON nomina un'altra commessa o scheda diversa (es. dice "metti priorità alta e consegna il 28 dicembre"), applica la modifica a `ui_focus.active_board_id` / `ui_focus.active_item_id`. Se invece nomina esplicitamente una commessa o una scheda diversa, segui SEMPRE ciò che ha detto!
+7. Se l'utente nomina una commessa presente su più schede (es. Piazzetta sia su GP NEW che su TAGLIO E FRESA) ma menziona una colonna specifica di una scheda (es. "Resine fatto" -> FINITURE, "Pantografo fatto" -> TAGLIO E FRESA, "DDT fatto" -> AMMINISTRAZIONE NEW, "Tracking BRT" -> LOGISTICA NEW, "2 colli, CQ approvato" -> CQ & IMBALLAGGIO, "Esecutivo ok" -> PROGETTAZIONE NEW, "Preventivo accettato" -> NEW COMMERCIALE, "Giorni di produzione" -> GESTIONE PROGETTI NEW), scegli AUTOMATICAMENTE la scheda corretta senza chiedere chiarimenti!
+8. Se l'utente chiede di fare modifiche su una scheda NON presente in `authorized_boards` (es. un operaio chiede di modificare AMMINISTRAZIONE NEW o NEW COMMERCIALE), restituisci `intent: "clarify"` spiegando chiaramente che il suo profilo non ha i permessi per quella scheda.
+9. {"Siccome l'utente ha parlato in arabo, fornisci anche 'answer_ar' / 'summary_ar' in arabo chiaro oltre all'italiano." if is_arabic else "Rispondi in italiano chiaro e conciso."}
+
+FORMATO JSON OBBLIGATORIO DI RISPOSTA:
+{{
+  "intent": "update" | "create" | "query" | "clarify",
+  "summary_it": "breve sintesi di 1 frase di cosa hai capito / trovato",
+  "summary_ar": "",
+  "answer_it": "risposta dettagliata (obbligatoria se intent=query o clarify)",
+  "answer_ar": "",
+  "matched_items": [
+    {{"board_id": "...", "item_id": "...", "name": "...", "commessa": "...", "status": "..."}}
+  ],
+  "candidates": [
+    {{"board_id": "...", "board_name": "...", "item_id": "...", "name": "...", "commessa": "..."}}
+  ],
+  "actions": [
+    {{
+      "action_type": "update" | "create",
+      "board_id": "...",
+      "item_id": "... (obbligatorio se update, vuoto se create)",
+      "item_name": "... (nome attuale o nome nuovo item se create)",
+      "rename_to": "... (opzionale solo se l'utente chiede di rinominare l'elemento)",
+      "move_to_group_id": "... (opzionale solo se spostamento gruppo o gruppo target per create)",
+      "changes": [
+        {{"column_id": "...", "value": "valore singolo oppure dict {{from,to}} per timeline oppure lista per dropdown/people"}}
+      ],
+      "comment": "... (opzionale: nota/messaggio da aggiungere negli aggiornamenti della commessa)"
+    }}
+  ]
+}}
+
+CONTESTO JSON:
+{ctx_json}
+
+COMANDO UTENTE (italiano): "{spoken_text}"
+"""
+
+    raw_plan = None
+    last_err = ""
+    for model in ("gemini-2.5-flash", "gemini-3.1-flash-lite-preview", "gemini-flash-lite-latest", "gemini-flash-latest"):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        payload = {
+            "contents": [{"parts": [{"text": system_prompt}]}],
+            "generationConfig": {"temperature": 0.1, "response_mime_type": "application/json"},
+        }
+        try:
+            r = requests.post(url, json=payload, timeout=30)
+            if r.status_code == 200:
+                txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                raw_plan = json.loads(txt)
+                logger.info("🤖 Planner completato con modello %s (intent=%s)", model, raw_plan.get("intent"))
+                break
+            last_err = f"{model} HTTP {r.status_code}: {r.text[:160]}"
+            logger.warning("Planner fallback: %s", last_err)
+        except Exception as e:
+            last_err = f"{model}: {e}"
+            logger.warning("Planner exception: %s", last_err)
+
+    if not raw_plan:
+        return {
+            "ok": False,
+            "transcription": original_text,
+            "italian_translation": spoken_text,
+            "language": detected_lang,
+            "error": f"Impossibile interpretare il comando ({last_err})",
+        }
+
+    intent = raw_plan.get("intent") or "clarify"
+    base_resp = {
+        "ok": True,
+        "intent": intent,
+        "language": detected_lang,
+        "transcription": original_text,
+        "italian_translation": spoken_text,
+        "summary_it": raw_plan.get("summary_it") or "",
+        "summary_ar": raw_plan.get("summary_ar") or "",
+        "answer_it": raw_plan.get("answer_it") or "",
+        "answer_ar": raw_plan.get("answer_ar") or "",
+    }
+
+    if intent == "query":
+        matched = []
+        for m in raw_plan.get("matched_items") or []:
+            bid = str(m.get("board_id", ""))
+            iid = str(m.get("item_id", ""))
+            if bid in allowed_ids:
+                it_obj = all_items_by_id.get(f"{bid}:{iid}")
+                matched.append({
+                    "board_id": bid,
+                    "board_name": NEW_BOARDS_CATALOG[bid]["name"],
+                    "item_id": iid,
+                    "name": (it_obj["name"] if it_obj else m.get("name", "")),
+                    "commessa": (it_obj["commessa"] if it_obj else m.get("commessa", "")),
+                    "status": (it_obj["primary_status"] if it_obj else m.get("status", "")),
+                    "monday_url": f"https://amr-srl.monday.com/boards/{bid}/pulses/{iid}" if iid else f"https://amr-srl.monday.com/boards/{bid}",
+                })
+        base_resp["matched_items"] = matched
+        return base_resp
+
+    if intent == "clarify":
+        cands = []
+        for c in raw_plan.get("candidates") or []:
+            bid = str(c.get("board_id", ""))
+            if bid in allowed_ids:
+                cands.append({
+                    "board_id": bid,
+                    "board_name": NEW_BOARDS_CATALOG[bid]["name"],
+                    "item_id": str(c.get("item_id", "")),
+                    "name": c.get("name", ""),
+                    "commessa": c.get("commessa", ""),
+                })
+        base_resp["candidates"] = cands
+        return base_resp
+
+    # Validazione deterministica di ogni azione (update / create)
+    validated_actions = []
+    warnings = []
+    change_counter = 0
+
+    for act in raw_plan.get("actions") or []:
+        bid = str(act.get("board_id", "")).strip()
+        ok_acc, acc_err = can_access_new_board(user, bid)
+        if not ok_acc:
+            warnings.append(acc_err)
+            continue
+
+        sc = schemas.get(bid)
+        if not sc:
+            warnings.append(f"Schema non disponibile per board {bid}")
+            continue
+
+        atype = act.get("action_type") or ("create" if intent == "create" else "update")
+        item_id = str(act.get("item_id") or "").strip()
+        existing_it = all_items_by_id.get(f"{bid}:{item_id}") if (atype == "update" and item_id) else None
+
+        if atype == "update" and not existing_it:
+            warnings.append(f"Commessa #{item_id} non trovata su {sc['name']}")
+            continue
+
+        item_name = (existing_it["name"] if existing_it else (act.get("item_name") or "").strip())
+        if atype == "create" and not item_name:
+            warnings.append(f"Nome commessa mancante per creazione su {sc['name']}")
+            continue
+
+        validated_changes = []
+        for ch in act.get("changes") or []:
+            cid = str(ch.get("column_id") or "").strip()
+            col_meta = sc["columns_by_id"].get(cid)
+            if not col_meta:
+                warnings.append(f"Colonna '{cid}' inesistente su {sc['name']}")
+                continue
+            ok_v, mon_val, disp_val, v_err = validate_and_format_column_value(col_meta, ch.get("value"), workspace_users)
+            if not ok_v:
+                warnings.append(v_err)
+                continue
+            before_txt = ""
+            if existing_it:
+                before_txt = (existing_it["columns_by_id"].get(cid, {}).get("text") or "").strip()
+            change_counter += 1
+            validated_changes.append({
+                "change_id": f"ch_{change_counter}",
+                "column_id": cid,
+                "column_title": col_meta["title"],
+                "column_type": col_meta["type"],
+                "before": before_txt or "—",
+                "after": disp_val,
+                "monday_value": mon_val,
+            })
+
+        move_gid = (act.get("move_to_group_id") or "").strip()
+        move_gtitle = ""
+        if move_gid:
+            g_obj = sc["groups_by_id"].get(move_gid)
+            if g_obj:
+                move_gtitle = g_obj["title"]
+            else:
+                move_gid = ""
+
+        rename_to = (act.get("rename_to") or "").strip() if atype == "update" else ""
+        comment = (act.get("comment") or "").strip()
+
+        if atype == "update" and not validated_changes and not move_gid and not rename_to and not comment:
+            continue
+
+        validated_actions.append({
+            "action_type": atype,
+            "board_id": bid,
+            "board_name": sc["name"],
+            "item_id": item_id,
+            "item_name": item_name,
+            "commessa": (existing_it["commessa"] if existing_it else ""),
+            "current_group": (existing_it["group_title"] if existing_it else ""),
+            "move_to_group_id": move_gid,
+            "move_to_group_title": move_gtitle,
+            "rename_to": rename_to,
+            "changes": validated_changes,
+            "comment": comment,
+            "monday_url": (existing_it["monday_url"] if existing_it else f"https://amr-srl.monday.com/boards/{bid}"),
+        })
+
+    if not validated_actions:
+        base_resp["intent"] = "clarify"
+        base_resp["answer_it"] = (
+            "Non ci sono modifiche valide da applicare. "
+            + ("Dettagli: " + " | ".join(warnings) if warnings else "Prova a specificare meglio la commessa e il campo da aggiornare.")
+        )
+        base_resp["warnings"] = warnings
+        return base_resp
+
+    token = uuid.uuid4().hex
+    plan_record = {
+        "token": token,
+        "created_at": time.time(),
+        "user_pin": str(user.get("pin") or ""),
+        "user_name": user.get("name") or "Utente",
+        "spoken_text": spoken_text,
+        "original_text": original_text,
+        "actions": validated_actions,
+    }
+    with _pending_lock:
+        # Pulizia token scaduti
+        cutoff = time.time() - PENDING_TTL
+        for k in [k for k, v in _pending_plans.items() if v["created_at"] < cutoff]:
+            _pending_plans.pop(k, None)
+        _pending_plans[token] = plan_record
+
+    # Esponi al frontend le azioni pulite (senza monday_value interno)
+    preview_actions = []
+    for act in validated_actions:
+        preview_actions.append({
+            **{k: v for k, v in act.items() if k != "changes"},
+            "changes": [{k: v for k, v in c.items() if k != "monday_value"} for c in act["changes"]],
+        })
+
+    base_resp["action_token"] = token
+    base_resp["actions"] = preview_actions
+    base_resp["warnings"] = warnings
+    return base_resp
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ESECUZIONE CONFERMATA 1-TAP SU MONDAY.COM
+# ═══════════════════════════════════════════════════════════════════════════
+
+def execute_confirmed_plan(action_token: str, user: dict, selected_change_ids: list[str] | None = None) -> dict:
+    """Applica su Monday.com il piano precedentemente validato e confermato dall'utente."""
+    with _pending_lock:
+        plan = _pending_plans.get(action_token)
+        if not plan:
+            return {"ok": False, "error": "Anteprima scaduta o già eseguita. Ripeti il comando vocale."}
+        if (time.time() - plan["created_at"]) > PENDING_TTL:
+            _pending_plans.pop(action_token, None)
+            return {"ok": False, "error": "Anteprima scaduta (>10 min). Ripeti il comando vocale."}
+        if plan["user_pin"] != str(user.get("pin") or ""):
+            return {"ok": False, "error": "Questo token appartiene a un altro utente."}
+        _pending_plans.pop(action_token, None)
+
+    selected_set = set(selected_change_ids) if selected_change_ids is not None else None
+    executed = []
+    errors = []
+
+    for act in plan["actions"]:
+        bid = act["board_id"]
+        ok_acc, acc_err = can_access_new_board(user, bid)
+        if not ok_acc:
+            errors.append(acc_err)
+            continue
+
+        atype = act["action_type"]
+        item_id = act["item_id"]
+        chosen_changes = [
+            c for c in act["changes"]
+            if (selected_set is None or c["change_id"] in selected_set)
+        ]
+
+        col_payload = {c["column_id"]: c["monday_value"] for c in chosen_changes}
+        if act.get("rename_to"):
+            col_payload["name"] = act["rename_to"]
+
+        applied_labels = [f"{c['column_title']} → {c['after']}" for c in chosen_changes]
+
+        if atype == "create":
+            gid = act.get("move_to_group_id") or ""
+            if gid:
+                mut = "mutation ($bid: ID!, $gid: String!, $name: String!, $val: JSON!) { create_item(board_id: $bid, group_id: $gid, item_name: $name, column_values: $val) { id name } }"
+                vars_d = {"bid": bid, "gid": gid, "name": act["item_name"], "val": json.dumps(col_payload)}
+            else:
+                mut = "mutation ($bid: ID!, $name: String!, $val: JSON!) { create_item(board_id: $bid, item_name: $name, column_values: $val) { id name } }"
+                vars_d = {"bid": bid, "name": act["item_name"], "val": json.dumps(col_payload)}
+            res = monday_query(mut, vars_d)
+            created = (res.get("data") or {}).get("create_item") or {}
+            new_id = str(created.get("id") or "")
+            if not new_id:
+                errors.append(f"Creazione fallita su {act['board_name']}: {res.get('errors')}")
+                continue
+            item_id = new_id
+            applied_labels.insert(0, f"Creata commessa '{act['item_name']}' (#{new_id})")
+        else:
+            if col_payload:
+                mut = f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {bid}, item_id: {item_id}, column_values: $val) {{ id }} }}"
+                res = monday_query(mut, {"val": json.dumps(col_payload)})
+                if not (res.get("data") or {}).get("change_multiple_column_values"):
+                    errors.append(f"Errore aggiornamento colonne su {act['board_name']} #{item_id}: {res.get('errors')}")
+                    continue
+                if act.get("rename_to"):
+                    applied_labels.append(f"Rinominato → {act['rename_to']}")
+
+            if act.get("move_to_group_id"):
+                res_m = monday_query(
+                    "mutation ($iid: ID!, $gid: String!) { move_item_to_group(item_id: $iid, group_id: $gid) { id } }",
+                    {"iid": item_id, "gid": act["move_to_group_id"]},
+                )
+                if (res_m.get("data") or {}).get("move_item_to_group"):
+                    applied_labels.append(f"Spostata in gruppo '{act['move_to_group_title']}'")
+
+        if act.get("comment") and item_id:
+            body = f"🎙️ <b>[Cockpit Vocale — {user.get('name', 'Operatore')}]</b> {act['comment']}"
+            monday_query(
+                "mutation ($iid: ID!, $body: String!) { create_update(item_id: $iid, body: $body) { id } }",
+                {"iid": item_id, "body": body},
+            )
+            applied_labels.append("Nota aggiunta")
+
+        invalidate_board_cache(bid)
+        executed.append({
+            "action_type": atype,
+            "board_id": bid,
+            "board_name": act["board_name"],
+            "item_id": item_id,
+            "item_name": act.get("rename_to") or act["item_name"],
+            "applied": applied_labels,
+            "monday_url": f"https://amr-srl.monday.com/boards/{bid}/pulses/{item_id}",
+        })
+
+    return {
+        "ok": bool(executed) and not errors,
+        "partial": bool(executed) and bool(errors),
+        "executed": executed,
+        "errors": errors,
+        "message": (
+            f"Aggiornamento completato su Monday ({len(executed)} {'scheda' if len(executed) == 1 else 'schede'})."
+            if executed else "Nessuna modifica applicata."
+        ),
+    }

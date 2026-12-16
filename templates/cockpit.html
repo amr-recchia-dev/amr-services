@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0E17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AMR Cockpit">
+  <title>AMR Cockpit Vocale • 8 Schede NEW Monday</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/favicon.png">
+  <link rel="manifest" href="/cockpit-manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0E17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #232E43;
+      --border-hi: #334361;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: #DF3131;
+      --accent-hover: #C62828;
+      --green: #10B981;
+      --amber: #F59E0B;
+      --blue: #38BDF8;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+    h1, h2, h3, h4 { text-wrap: balance; hyphens: none; margin: 0; }
+    p { text-wrap: pretty; margin: 0; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+    /* PIN GATE */
+    #pinGate {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 0%, rgba(223,49,49,0.12), transparent 55%), var(--bg);
+    }
+    .pin-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+    .pin-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .pin-logo {
+      background: #fff;
+      padding: 6px 8px;
+      border-radius: 8px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+    }
+    .pin-logo img { height: 24px; width: auto; display: block; }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 18px 0 20px;
+    }
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--border-hi);
+      transition: all .15s ease;
+    }
+    .pin-dot.filled { background: var(--accent); border-color: var(--accent); transform: scale(1.08); }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .key-btn {
+      height: 54px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .12s, border-color .12s, transform .08s;
+    }
+    .key-btn:hover { border-color: var(--border-hi); background: #1E2940; }
+    .key-btn:active { transform: scale(0.97); }
+    .key-btn.muted { font-size: 14px; color: var(--muted); }
+    .key-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 14px; font-weight: 700; }
+    .key-btn.primary:hover { background: var(--accent-hover); }
+    .pin-error {
+      margin-top: 12px;
+      min-height: 20px;
+      font-size: 12.5px;
+      color: #FCA5A5;
+      text-align: center;
+    }
+
+    /* APP SHELL */
+    #appShell { display: none; min-height: 100dvh; flex-direction: column; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(10, 14, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .container {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 60px;
+      padding: 8px 0;
+    }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-logo { background: #fff; padding: 5px 8px; border-radius: 8px; display: flex; align-items: center; flex-shrink: 0; }
+    .brand-logo img { height: 22px; width: auto; display: block; }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+    .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6EE7B7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 12px;
+    }
+    .user-chip strong { color: #fff; font-weight: 600; }
+    .user-chip span { color: var(--muted); font-size: 11px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .12s, border-color .12s, transform .1s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-hi); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-green { background: var(--green); border-color: var(--green); color: #042016; font-weight: 700; }
+    .btn-green:hover { background: #0EA472; }
+
+    /* BOARD SWITCHER BAR */
+    .board-bar {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .board-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0;
+      scrollbar-width: none;
+    }
+    .board-tabs::-webkit-scrollbar { display: none; }
+    .board-tab {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .12s;
+    }
+    .board-tab:hover { color: var(--text); background: var(--surface-2); }
+    .board-tab.active {
+      color: #fff;
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+    .board-tab .num {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(148,163,184,0.14);
+      color: var(--muted);
+    }
+    .board-tab.active .num { background: rgba(223,49,49,0.22); color: #FCA5A5; }
+
+    /* MAIN 7/5 OPERATE GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 18px;
+      padding: 18px 0 32px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(24, 33, 51, 0.55);
+    }
+    .panel-title { font-size: 13.5px; font-weight: 700; color: #fff; }
+    .panel-sub { font-size: 11.5px; color: var(--muted); }
+
+    /* SEARCH & ITEMS TABLE */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .input {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--border-hi); }
+    .items-list { max-height: calc(100dvh - 280px); overflow-y: auto; }
+    .item-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(35, 46, 67, 0.65);
+      cursor: pointer;
+      transition: background .1s;
+    }
+    .item-row:hover { background: rgba(255,255,255,0.03); }
+    .item-row.selected { background: rgba(223, 49, 49, 0.11); border-left: 3px solid var(--accent); padding-left: 13px; }
+    .item-name { font-size: 13.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #CBD5E1;
+      white-space: nowrap;
+    }
+    .badge-ok { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.35); color: #6EE7B7; }
+    .badge-warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35); color: #FCD34D; }
+    .badge-err { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.35); color: #FCA5A5; }
+
+    /* ITEM INSPECTOR */
+    #itemInspector {
+      border-top: 1px solid var(--border);
+      background: #0E1420;
+      padding: 14px 16px;
+      display: none;
+    }
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .col-kv {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .col-k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+    .col-v { font-size: 12.5px; color: #fff; font-weight: 500; margin-top: 2px; word-break: break-word; }
+    .col-v.empty { color: #475569; font-style: italic; }
+
+    /* VOICE COCKPIT PANEL (RIGHT) */
+    .voice-sticky { position: sticky; top: 126px; display: flex; flex-direction: column; gap: 14px; }
+    .voice-body { padding: 18px 16px; }
+    .focus-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 12px;
+      color: #BAE6FD;
+      margin-bottom: 16px;
+    }
+    .focus-chip.global {
+      background: rgba(148, 163, 184, 0.08);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    .mic-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0 16px;
+    }
+    .mic-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.14);
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(223, 49, 49, 0.35);
+      transition: transform .15s, background .15s, box-shadow .2s;
+    }
+    .mic-btn:hover { background: var(--accent-hover); transform: translateY(-2px); }
+    .mic-btn.recording {
+      background: #EF4444;
+      box-shadow: 0 0 0 14px rgba(239, 68, 68, 0.22), 0 0 36px rgba(239, 68, 68, 0.65);
+      animation: recPulse 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes recPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+    .mic-status { margin-top: 12px; font-size: 13px; font-weight: 600; color: #fff; text-align: center; }
+    .mic-hint { margin-top: 4px; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+    .text-cmd-row { display: flex; gap: 8px; margin-top: 12px; }
+    .examples-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .ex-chip {
+      font-size: 11.5px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: #CBD5E1;
+      cursor: pointer;
+      transition: border-color .12s, color .12s;
+    }
+    .ex-chip:hover { border-color: var(--accent); color: #fff; }
+
+    /* PREVIEW / RESULT CARD */
+    #resultZone { display: none; }
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .transcript-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: #E2E8F0;
+      margin-bottom: 12px;
+    }
+    .transcript-ar {
+      direction: rtl;
+      text-align: right;
+      font-size: 13.5px;
+      color: #BAE6FD;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 12px;
+      font-size: 12.5px;
+    }
+    .diff-table th {
+      text-align: left;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .diff-table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(35,46,67,0.6);
+      vertical-align: middle;
+    }
+    .diff-before { color: var(--muted); text-decoration: line-through; }
+    .diff-after { color: #6EE7B7; font-weight: 700; }
+    .confirm-bar {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .confirm-bar .btn { flex: 1; min-height: 44px; font-size: 13.5px; }
+
+    /* HISTORY */
+    .hist-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(35,46,67,0.6);
+      font-size: 12px;
+    }
+    .hist-item:last-child { border-bottom: none; }
+
+    /* MOBILE NAV */
+    .mobile-nav { display: none; }
+
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; padding: 12px 0 86px; }
+      .voice-sticky { position: static; }
+      .user-chip span { display: none; }
+      .items-list { max-height: calc(100dvh - 300px); }
+      .mobile-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: rgba(18, 24, 38, 0.96);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border);
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        gap: 6px;
+      }
+      .mnav-btn {
+        min-height: 44px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mnav-btn.active { background: var(--surface-2); border-color: var(--accent); color: #fff; }
+      body[data-mtab="voice"] #leftCol { display: none; }
+      body[data-mtab="boards"] #rightCol { display: none; }
+      body[data-mtab="history"] #leftCol,
+      body[data-mtab="history"] #voiceCard,
+      body[data-mtab="history"] #resultZone { display: none !important; }
+    }
+  </style>
+</head>
+<body data-mtab="voice">
+
+  <!-- ═══ PIN LOGIN GATE ═══ -->
+  <section id="pinGate">
+    <div class="pin-card">
+      <div class="pin-brand">
+        <div class="pin-logo"><img src="/static/logo.png" alt="AMR Recchia"></div>
+        <div>
+          <h1 style="font-size:17px;font-weight:800;color:#fff;">AMR Cockpit Vocale</h1>
+          <p style="font-size:12px;color:var(--muted);">8 Schede NEW Monday • 🇮🇹 IT / 🇸🇦 AR</p>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);text-align:center;">Inserisci il tuo PIN aziendale personale per accedere alle schede autorizzate.</p>
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="keypad">
+        <button class="key-btn" data-k="1">1</button>
+        <button class="key-btn" data-k="2">2</button>
+        <button class="key-btn" data-k="3">3</button>
+        <button class="key-btn" data-k="4">4</button>
+        <button class="key-btn" data-k="5">5</button>
+        <button class="key-btn" data-k="6">6</button>
+        <button class="key-btn" data-k="7">7</button>
+        <button class="key-btn" data-k="8">8</button>
+        <button class="key-btn" data-k="9">9</button>
+        <button class="key-btn muted" id="btnPinClear">Canc</button>
+        <button class="key-btn" data-k="0">0</button>
+        <button class="key-btn primary" id="btnPinEnter">Entra</button>
+      </div>
+      <div class="pin-error" id="pinError"></div>
+    </div>
+  </section>
+
+  <!-- ═══ MAIN COCKPIT SHELL ═══ -->
+  <div id="appShell">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand-left">
+          <div class="brand-logo"><img src="/static/logo.png" alt="AMR"></div>
+          <div>
+            <div class="brand-title">AMR Cockpit Vocale</div>
+            <div class="brand-sub">
+              <span class="pill-live">● Solo Schede NEW</span>
+              <span>Anteprima 1-Tap</span>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="user-chip" id="userChip">
+            <strong id="uName">—</strong>
+            <span id="uRole"></span>
+          </div>
+          <button class="btn" id="btnRefresh" title="Aggiorna da Monday">↻</button>
+          <button class="btn" id="btnLogout" title="Esci">Esci</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="board-bar">
+      <div class="container">
+        <div class="board-tabs" id="boardTabs"></div>
+      </div>
+    </nav>
+
+    <main class="container main-grid">
+      <!-- LEFT: BOARDS & ITEMS INSPECTOR -->
+      <section id="leftCol" class="panel">
+        <div class="panel-hd">
+          <div>
+            <div class="panel-title" id="activeBoardTitle">Scheda Monday</div>
+            <div class="panel-sub" id="activeBoardSub">Caricamento commesse...</div>
+          </div>
+          <a id="activeBoardLink" href="#" target="_blank" class="btn">Apri Monday ↗</a>
+        </div>
+        <div class="search-row">
+          <input id="searchInput" class="input" type="search" placeholder="Cerca cliente, codice commessa, stato o gruppo...">
+        </div>
+        <div class="items-list" id="itemsList"></div>
+        <div id="itemInspector">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;color:#fff;" id="inspTitle">—</div>
+              <div style="font-size:11.5px;color:var(--muted);" id="inspSub">—</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <a id="inspMondayUrl" href="#" target="_blank" class="btn">Scheda ↗</a>
+              <button class="btn btn-accent" id="btnFocusVoice">🎙️ Modifica con voce</button>
+            </div>
+          </div>
+          <div class="inspector-grid" id="inspCols"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: UNIVERSAL VOICE COMMAND PANEL -->
+      <section id="rightCol" class="voice-sticky">
+        <div id="voiceCard" class="panel">
+          <div class="panel-hd">
+            <div>
+              <div class="panel-title">Comando Vocale Universale</div>
+              <div class="panel-sub">Modifica qualsiasi colonna • Crea commesse • Fai domande • 🇮🇹 IT / 🇸🇦 AR</div>
+            </div>
+          </div>
+          <div class="voice-body">
+            <div class="focus-chip global" id="focusChip">
+              <span id="focusLabel">Modalità Globale: parla di qualsiasi commessa sulle tue schede NEW</span>
+              <button id="btnClearFocus" class="btn" style="display:none;min-height:26px;padding:0 8px;font-size:11px;">Rimuovi focus</button>
+            </div>
+
+            <div class="mic-stage">
+              <button class="mic-btn" id="micBtn" aria-label="Avvia o ferma registrazione vocale">
+                <svg id="micSvg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>
+              </button>
+              <div class="mic-status" id="micStatus">Tocca per parlare</div>
+              <div class="mic-hint" id="micHint">Es. "Su Gestione Progetti NEW per Piazzetta metti priorità alta e consegna 28 dicembre"</div>
+            </div>
+
+            <div class="text-cmd-row">
+              <input id="textCmdInput" class="input" type="text" placeholder="Oppure scrivi qui il comando o la domanda...">
+              <button id="btnSendText" class="btn btn-accent" style="min-height:40px;padding:0 16px;">Analizza</button>
+            </div>
+            <div class="examples-row" id="examplesRow"></div>
+          </div>
+        </div>
+
+        <!-- PREVIEW / QUERY RESULT -->
+        <div id="resultZone"></div>
+
+        <!-- SESSION HISTORY -->
+        <div class="panel" id="historyCard">
+          <div class="panel-hd">
+            <div class="panel-title">Cronologia Operazioni</div>
+            <span class="panel-sub" id="histCount">0 confermate</span>
+          </div>
+          <div id="historyList" style="max-height:220px;overflow-y:auto;">
+            <div class="hist-item" style="color:var(--muted);">Nessuna operazione eseguita in questa sessione.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM TAB BAR -->
+    <nav class="mobile-nav">
+      <button class="mnav-btn active" data-mtab="voice">🎙️ Vocale</button>
+      <button class="mnav-btn" data-mtab="boards">📋 Schede</button>
+      <button class="mnav-btn" data-mtab="history">🕒 Storico</button>
+    </nav>
+  </div>
+
+<script>
+(() => {
+  const state = {
+    user: null,
+    boards: [],
+    activeBoardId: '',
+    items: [],
+    selectedItem: null,
+    focusItem: null,
+    pendingToken: null,
+    history: [],
+    recording: false,
+    mediaRecorder: null,
+    audioChunks: [],
+    recTimer: null,
+    recSeconds: 0,
+    pinBuffer: '',
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ── PIN KEYPAD ──
+  function renderPinDots() {
+    const dots = $('pinDots').children;
+    for (let i = 0; i < 4; i++) {
+      dots[i].classList.toggle('filled', i < state.pinBuffer.length);
+    }
+  }
+  async function submitPin(pin) {
+    if (!pin || pin.length < 4) return;
+    $('pinError').textContent = 'Verifica PIN...';
+    try {
+      const r = await fetch('/api/cockpit/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        $('pinError').textContent = d.error || 'PIN non riconosciuto';
+        state.pinBuffer = '';
+        renderPinDots();
+        return;
+      }
+      applyBootstrap(d);
+      $('pinGate').style.display = 'none';
+      $('appShell').style.display = 'flex';
+    } catch (e) {
+      $('pinError').textContent = 'Errore di connessione al server.';
+    }
+  }
+  document.querySelectorAll('.key-btn[data-k]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (state.pinBuffer.length >= 4) return;
+      state.pinBuffer += btn.dataset.k;
+      renderPinDots();
+      if (state.pinBuffer.length === 4) submitPin(state.pinBuffer);
+    });
+  });
+  $('btnPinClear').addEventListener('click', () => { state.pinBuffer = ''; $('pinError').textContent = ''; renderPinDots(); });
+  $('btnPinEnter').addEventListener('click', () => submitPin(state.pinBuffer));
+  document.addEventListener('keydown', (e) => {
+    if ($('pinGate').style.display === 'none') return;
+    if (/^[0-9]$/.test(e.key) && state.pinBuffer.length < 4) {
+      state.pinBuffer += e.key;
+      renderPinDots();
+      if (state.pinBuffer.length === 4) submitPin(state.pinBuffer);
+    } else if (e.key === 'Backspace') {
+      state.pinBuffer = state.pinBuffer.slice(0, -1);
+      renderPinDots();
+    } else if (e.key === 'Enter') {
+      submitPin(state.pinBuffer);
+    }
+  });
+
+  // ── AUTO-SESSION CHECK ──
+  async function tryAutoBootstrap(boardId = '', force = false) {
+    try {
+      const qs = new URLSearchParams();
+      if (boardId) qs.set('board_id', boardId);
+      if (force) qs.set('force', '1');
+      const r = await fetch('/api/cockpit/bootstrap?' + qs.toString());
+      if (!r.ok) return false;
+      const d = await r.json();
+      if (!d.ok) return false;
+      applyBootstrap(d);
+      $('pinGate').style.display = 'none';
+      $('appShell').style.display = 'flex';
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function applyBootstrap(d) {
+    state.user = d.user;
+    state.boards = d.boards || [];
+    state.activeBoardId = d.active_board_id || '';
+    state.items = d.items || [];
+    $('uName').textContent = d.user.name;
+    $('uRole').textContent = `${d.user.department} • ${state.boards.length} schede`;
+    renderBoardTabs();
+    renderItems();
+    renderExamples();
+  }
+
+  function renderBoardTabs() {
+    const wrap = $('boardTabs');
+    wrap.innerHTML = '';
+    state.boards.forEach((b) => {
+      const btn = document.createElement('button');
+      btn.className = 'board-tab' + (b.id === state.activeBoardId ? ' active' : '');
+      btn.innerHTML = `<span>${esc(b.short)}</span>`;
+      btn.addEventListener('click', () => switchBoard(b.id));
+      wrap.appendChild(btn);
+    });
+    const active = state.boards.find((b) => b.id === state.activeBoardId);
+    if (active) {
+      $('activeBoardTitle').textContent = active.name;
+      $('activeBoardLink').href = active.monday_url;
+      $('activeBoardSub').textContent = `${state.items.length} commesse attive • ${active.columns.filter(c => c.editable).length} colonne gestibili a voce`;
+    }
+  }
+
+  async function switchBoard(boardId, force = false) {
+    state.selectedItem = null;
+    $('itemInspector').style.display = 'none';
+    $('activeBoardSub').textContent = 'Aggiornamento da Monday...';
+    await tryAutoBootstrap(boardId, force);
+  }
+
+  function statusClass(txt) {
+    const t = (txt || '').toLowerCase();
+    if (!t) return 'badge';
+    if (['fatto','approvato','imballato','consegnato','pagata','firmato','esecutivo ok','si','archiviato'].some(k => t.includes(k))) return 'badge badge-ok';
+    if (['bloccat','revision','rifiut','urgente','molto alta','alta'].some(k => t.includes(k))) return 'badge badge-err';
+    if (['corso','produzione','svolgimento','transito','pronto','attesa'].some(k => t.includes(k))) return 'badge badge-warn';
+    return 'badge';
+  }
+
+  function renderItems() {
+    const q = ($('searchInput').value || '').trim().toLowerCase();
+    const list = $('itemsList');
+    const filtered = state.items.filter((it) => {
+      if (!q) return true;
+      return (it.name + ' ' + it.commessa + ' ' + it.group_title + ' ' + it.primary_status).toLowerCase().includes(q);
+    });
+    if (!filtered.length) {
+      list.innerHTML = `<div style="padding:24px 16px;color:var(--muted);text-align:center;">Nessuna commessa trovata su questa scheda.</div>`;
+      return;
+    }
+    list.innerHTML = '';
+    filtered.forEach((it) => {
+      const row = document.createElement('div');
+      row.className = 'item-row' + (state.selectedItem && state.selectedItem.id === it.id ? ' selected' : '');
+      row.innerHTML = `
+        <div style="min-width:0;">
+          <div class="item-name">${esc(it.name)}</div>
+          <div class="item-meta">
+            ${it.commessa ? `<span class="mono" style="color:#CBD5E1;">${esc(it.commessa)}</span>` : ''}
+            <span>${esc(it.group_title)}</span>
+            ${it.due_date ? `<span class="mono">📅 ${esc(it.due_date)}</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;">
+          <span class="${statusClass(it.primary_status)}">${esc(it.primary_status || '—')}</span>
+        </div>
+      `;
+      row.addEventListener('click', () => selectItem(it));
+      list.appendChild(row);
+    });
+  }
+
+  function selectItem(it) {
+    state.selectedItem = it;
+    renderItems();
+    $('inspTitle').textContent = it.name;
+    $('inspSub').textContent = `${it.board_name} • ${it.commessa || '#' + it.id} • Gruppo: ${it.group_title}`;
+    $('inspMondayUrl').href = it.monday_url;
+    const grid = $('inspCols');
+    grid.innerHTML = '';
+    (it.columns || []).forEach((c) => {
+      if (['subtasks', 'button', 'direct_doc'].includes(c.type)) return;
+      const box = document.createElement('div');
+      box.className = 'col-kv';
+      box.innerHTML = `
+        <div class="col-k">${esc(c.title)}</div>
+        <div class="col-v ${c.text ? '' : 'empty'}">${esc(c.text || 'Vuoto')}</div>
+      `;
+      grid.appendChild(box);
+    });
+    $('itemInspector').style.display = 'block';
+  }
+
+  function setFocusItem(it) {
+    state.focusItem = it;
+    const chip = $('focusChip');
+    if (it) {
+      chip.classList.remove('global');
+      $('focusLabel').innerHTML = `🎯 Focus attivo: <strong>${esc(it.name)}</strong> (${esc(it.board_name)})`;
+      $('btnClearFocus').style.display = 'inline-flex';
+      // Su mobile porta subito al tab Vocale
+      if (window.innerWidth <= 960) setMobileTab('voice');
+    } else {
+      chip.classList.add('global');
+      $('focusLabel').textContent = 'Modalità Globale: parla di qualsiasi commessa sulle tue schede NEW';
+      $('btnClearFocus').style.display = 'none';
+    }
+  }
+
+  $('btnFocusVoice').addEventListener('click', () => {
+    if (state.selectedItem) setFocusItem(state.selectedItem);
+  });
+  $('btnClearFocus').addEventListener('click', () => setFocusItem(null));
+  $('searchInput').addEventListener('input', renderItems);
+  $('btnRefresh').addEventListener('click', () => switchBoard(state.activeBoardId, true));
+  $('btnLogout').addEventListener('click', async () => {
+    await fetch('/api/cockpit/logout', { method: 'POST' });
+    location.reload();
+  });
+
+  function renderExamples() {
+    const tier = state.user?.role_tier || 'operator';
+    const ex = tier === 'commercial' ? [
+      'A che punto sono le commesse in consegna questa settimana?',
+      'Su CQ & Imballaggio quali commesse sono da controllare?',
+      'Crea nuova commessa in NEW COMMERCIALE per ',
+    ] : [
+      'Quali commesse sono in produzione su Taglio e Fresa?',
+      'Segna Finiture fatto e aggiungi nota pronto per CQ su ',
+      'Su CQ & Imballaggio metti 2 colli e CQ Approvato su ',
+    ];
+    const wrap = $('examplesRow');
+    wrap.innerHTML = '';
+    ex.forEach((txt) => {
+      const b = document.createElement('button');
+      b.className = 'ex-chip';
+      b.textContent = txt;
+      b.addEventListener('click', () => {
+        $('textCmdInput').value = txt;
+        $('textCmdInput').focus();
+        if (txt.endsWith('?')) sendTextCommand();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  // ── VOICE RECORDING (MediaRecorder -> Gemini Flash) ──
+  async function toggleRecording() {
+    if (state.recording) {
+      stopRecording();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeOpts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      const chosenMime = mimeOpts.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+      const mr = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+      state.mediaRecorder = mr;
+      state.audioChunks = [];
+      mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) state.audioChunks.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(state.audioChunks, { type: mr.mimeType || 'audio/webm' });
+        await sendAudioCommand(blob);
+      };
+      mr.start();
+      state.recording = true;
+      state.recSeconds = 0;
+      $('micBtn').classList.add('recording');
+      $('micStatus').textContent = 'Registrazione in corso... 0s (tocca per inviare)';
+      state.recTimer = setInterval(() => {
+        state.recSeconds++;
+        $('micStatus').textContent = `Registrazione in corso... ${state.recSeconds}s (tocca per inviare)`;
+        if (state.recSeconds >= 45) stopRecording();
+      }, 1000);
+    } catch (e) {
+      $('micStatus').textContent = 'Microfono non disponibile — usa il campo testo qui sotto';
+    }
+  }
+
+  function stopRecording() {
+    if (!state.recording) return;
+    state.recording = false;
+    clearInterval(state.recTimer);
+    $('micBtn').classList.remove('recording');
+    $('micStatus').textContent = 'Elaborazione audio con Gemini...';
+    if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+      state.mediaRecorder.stop();
+    }
+  }
+
+  $('micBtn').addEventListener('click', toggleRecording);
+
+  async function sendAudioCommand(blob) {
+    const fd = new FormData();
+    fd.append('audio', blob, 'comando.webm');
+    if (state.focusItem) {
+      fd.append('active_board_id', state.focusItem.board_id);
+      fd.append('active_item_id', state.focusItem.id);
+    } else if (state.activeBoardId) {
+      fd.append('active_board_id', state.activeBoardId);
+    }
+    try {
+      const r = await fetch('/api/cockpit/plan', { method: 'POST', body: fd });
+      const d = await r.json();
+      $('micStatus').textContent = 'Tocca per parlare';
+      renderPlanResult(d);
+    } catch (e) {
+      $('micStatus').textContent = 'Errore invio audio. Riprova.';
+    }
+  }
+
+  async function sendTextCommand(overrideText = null, overrideBoard = null, overrideItem = null) {
+    const text = (overrideText ?? $('textCmdInput').value).trim();
+    if (!text) return;
+    $('micStatus').textContent = 'Analisi comando con AI...';
+    $('btnSendText').disabled = true;
+    try {
+      const body = {
+        text,
+        active_board_id: overrideBoard || (state.focusItem ? state.focusItem.board_id : state.activeBoardId),
+        active_item_id: overrideItem || (state.focusItem ? state.focusItem.id : ''),
+      };
+      const r = await fetch('/api/cockpit/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const d = await r.json();
+      renderPlanResult(d);
+    } catch (e) {
+      renderPlanResult({ ok: false, error: 'Errore di rete durante analisi comando.' });
+    } finally {
+      $('micStatus').textContent = 'Tocca per parlare';
+      $('btnSendText').disabled = false;
+    }
+  }
+
+  $('btnSendText').addEventListener('click', () => sendTextCommand());
+  $('textCmdInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTextCommand(); });
+
+  // ── RENDER PREVIEW / QUERY / CLARIFY ──
+  function renderPlanResult(d) {
+    const zone = $('resultZone');
+    zone.style.display = 'block';
+    state.pendingToken = null;
+
+    if (!d.ok) {
+      zone.innerHTML = `<div class="preview-card" style="border-color:rgba(239,68,68,0.45);">
+        <div style="font-weight:700;color:#FCA5A5;">Impossibile elaborare il comando</div>
+        <p style="margin-top:6px;color:var(--muted);">${esc(d.error || 'Errore sconosciuto')}</p>
+      </div>`;
+      return;
+    }
+
+    const transHtml = `
+      <div class="transcript-box">
+        <div style="font-size:10.5px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em;">Comando rilevato (${esc((d.language || 'it').toUpperCase())})</div>
+        <div style="margin-top:3px;font-weight:500;">“${esc(d.italian_translation || d.transcription)}”</div>
+        ${d.transcription && d.transcription !== d.italian_translation ? `<div class="transcript-ar">${esc(d.transcription)}</div>` : ''}
+      </div>
+    `;
+
+    // 1. QUERY (Lettura)
+    if (d.intent === 'query') {
+      const itemsHtml = (d.matched_items || []).map((m) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-top:6px;">
+          <div style="min-width:0;">
+            <div style="font-weight:600;color:#fff;font-size:12.5px;">${esc(m.name)}</div>
+            <div style="font-size:11px;color:var(--muted);">${esc(m.board_name)} ${m.commessa ? '• ' + esc(m.commessa) : ''}</div>
+          </div>
+          <a href="${esc(m.monday_url)}" target="_blank" class="btn" style="min-height:28px;font-size:11px;">Apri ↗</a>
+        </div>
+      `).join('');
+      zone.innerHTML = `<div class="preview-card">
+        ${transHtml}
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--blue);margin-bottom:6px;">Risposta in lettura (nessuna modifica)</div>
+        <div style="font-size:13.5px;color:#fff;white-space:pre-line;">${esc(d.answer_it || d.summary_it)}</div>
+        ${d.answer_ar ? `<div class="transcript-ar" style="margin-top:10px;">${esc(d.answer_ar)}</div>` : ''}
+        ${itemsHtml}
+      </div>`;
+      return;
+    }
+
+    // 2. CLARIFY (Disambiguazione)
+    if (d.intent === 'clarify') {
+      const candsHtml = (d.candidates || []).map((c, idx) => `
+        <button class="btn" data-cidx="${idx}" style="width:100%;justify-content:space-between;margin-top:6px;">
+          <span>${esc(c.name)} <span style="color:var(--muted);font-weight:400;">(${esc(c.board_name)})</span></span>
+          <span class="mono" style="font-size:11px;color:var(--muted);">${esc(c.commessa || '#' + c.item_id)}</span>
+        </button>
+      `).join('');
+      zone.innerHTML = `<div class="preview-card" style="border-color:rgba(245,158,11,0.45);">
+        ${transHtml}
+        <div style="font-weight:700;color:#FCD34D;">Serve un chiarimento</div>
+        <p style="margin-top:6px;color:#E2E8F0;">${esc(d.answer_it || d.summary_it)}</p>
+        ${candsHtml}
+      </div>`;
+      (d.candidates || []).forEach((c, idx) => {
+        const btn = zone.querySelector(`[data-cidx="${idx}"]`);
+        if (btn) btn.addEventListener('click', () => sendTextCommand(d.italian_translation, c.board_id, c.item_id));
+      });
+      return;
+    }
+
+    // 3. UPDATE / CREATE (Anteprima + Conferma 1-Tap)
+    state.pendingToken = d.action_token;
+    const actionsHtml = (d.actions || []).map((act) => {
+      const rows = (act.changes || []).map((ch) => `
+        <tr>
+          <td style="width:26px;"><input type="checkbox" class="ch-box" value="${esc(ch.change_id)}" checked></td>
+          <td style="font-weight:600;color:#fff;">${esc(ch.column_title)}</td>
+          <td class="diff-before">${esc(ch.before)}</td>
+          <td class="diff-after">${esc(ch.after)}</td>
+        </tr>
+      `).join('');
+      return `
+        <div style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);margin-top:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div>
+              <span class="badge ${act.action_type === 'create' ? 'badge-ok' : 'badge-warn'}">${act.action_type === 'create' ? 'NUOVA COMMESSA' : 'MODIFICA'}</span>
+              <strong style="margin-left:6px;color:#fff;">${esc(act.item_name)}</strong>
+            </div>
+            <span class="mono" style="font-size:11px;color:var(--muted);">${esc(act.board_name)} ${act.commessa ? '• ' + esc(act.commessa) : ''}</span>
+          </div>
+          ${rows ? `
+            <table class="diff-table">
+              <thead><tr><th></th><th>Colonna</th><th>Prima</th><th>Dopo</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          ` : ''}
+          ${act.move_to_group_title ? `<div style="font-size:12px;color:#BAE6FD;margin-top:6px;">📂 Sposta nel gruppo: <strong>${esc(act.move_to_group_title)}</strong></div>` : ''}
+          ${act.rename_to ? `<div style="font-size:12px;color:#BAE6FD;margin-top:6px;">✏️ Rinomina in: <strong>${esc(act.rename_to)}</strong></div>` : ''}
+          ${act.comment ? `<div style="font-size:12px;color:#CBD5E1;margin-top:6px;">💬 Nota: <em>${esc(act.comment)}</em></div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const warnHtml = (d.warnings || []).length
+      ? `<div style="margin-top:8px;font-size:11.5px;color:#FCD34D;">⚠️ ${esc(d.warnings.join(' • '))}</div>`
+      : '';
+
+    zone.innerHTML = `<div class="preview-card">
+      ${transHtml}
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#6EE7B7;">Anteprima di sicurezza • Verifica prima di confermare</div>
+      <div style="font-size:13px;color:#E2E8F0;margin-top:4px;">${esc(d.summary_it)}</div>
+      ${actionsHtml}
+      ${warnHtml}
+      <div class="confirm-bar">
+        <button class="btn" id="btnCancelPlan">Annulla</button>
+        <button class="btn btn-green" id="btnConfirmPlan">✓ Conferma e Applica su Monday</button>
+      </div>
+    </div>`;
+
+    $('btnCancelPlan').addEventListener('click', () => {
+      state.pendingToken = null;
+      zone.style.display = 'none';
+    });
+    $('btnConfirmPlan').addEventListener('click', confirmPendingPlan);
+  }
+
+  async function confirmPendingPlan() {
+    if (!state.pendingToken) return;
+    const btn = $('btnConfirmPlan');
+    btn.disabled = true;
+    btn.textContent = 'Applicazione su Monday...';
+    const selectedIds = Array.from(document.querySelectorAll('.ch-box:checked')).map((el) => el.value);
+    try {
+      const r = await fetch('/api/cockpit/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action_token: state.pendingToken, selected_change_ids: selectedIds }),
+      });
+      const d = await r.json();
+      state.pendingToken = null;
+      if (d.ok || d.partial) {
+        const lines = (d.executed || []).map((ex) => `
+          <div style="margin-top:8px;padding:10px;border-radius:8px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="color:#6EE7B7;">✓ ${esc(ex.item_name)} (${esc(ex.board_name)})</strong>
+              <a href="${esc(ex.monday_url)}" target="_blank" class="btn" style="min-height:26px;font-size:11px;">Apri ↗</a>
+            </div>
+            <div style="font-size:12px;color:#E2E8F0;margin-top:4px;">${esc((ex.applied || []).join(' • '))}</div>
+          </div>
+        `).join('');
+        $('resultZone').innerHTML = `<div class="preview-card" style="border-color:rgba(16,185,129,0.5);">
+          <div style="font-weight:700;color:#6EE7B7;">${esc(d.message)}</div>
+          ${lines}
+        </div>`;
+        (d.executed || []).forEach((ex) => {
+          state.history.unshift({ ...ex, ts: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) });
+        });
+        renderHistory();
+        $('textCmdInput').value = '';
+        await switchBoard(state.activeBoardId, true);
+      } else {
+        $('resultZone').innerHTML = `<div class="preview-card" style="border-color:rgba(239,68,68,0.5);">
+          <div style="font-weight:700;color:#FCA5A5;">Errore applicazione</div>
+          <p style="margin-top:6px;color:var(--muted);">${esc(d.error || (d.errors || []).join(' | '))}</p>
+        </div>`;
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '✓ Conferma e Applica su Monday';
+    }
+  }
+
+  function renderHistory() {
+    $('histCount').textContent = `${state.history.length} confermate`;
+    const wrap = $('historyList');
+    if (!state.history.length) return;
+    wrap.innerHTML = state.history.slice(0, 20).map((h) => `
+      <div class="hist-item">
+        <div style="display:flex;justify-content:space-between;gap:8px;">
+          <strong style="color:#fff;">${esc(h.item_name)}</strong>
+          <span class="mono" style="color:var(--muted);">${esc(h.ts)}</span>
+        </div>
+        <div style="color:#6EE7B7;margin-top:2px;">${esc(h.board_name)} • ${esc((h.applied || []).join(', '))}</div>
+      </div>
+    `).join('');
+  }
+
+  // ── MOBILE TABS ──
+  function setMobileTab(tab) {
+    document.body.dataset.mtab = tab;
+    document.querySelectorAll('.mnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
+  }
+  document.querySelectorAll('.mnav-btn').forEach((b) => b.addEventListener('click', () => setMobileTab(b.dataset.mtab)));
+
+  // Boot
+  tryAutoBootstrap();
+})();
+</script>
+</body>
+</html>

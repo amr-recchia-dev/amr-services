@@ -12,13 +12,14 @@ import threading
 import time
 from collections import defaultdict
 from datetime import datetime
-from flask import Flask, request, jsonify, render_template, Response
+from flask import Flask, request, jsonify, render_template, Response, make_response
 from dotenv import load_dotenv
 import drive_archiver
 import step_time_tracker
 import business_time
 import department_syncer
 import voice_agent
+import voice_cockpit_engine
 import user_auth
 import timbra_log
 import dispositivi
@@ -288,6 +289,154 @@ def dashboard_view():
 def voice_view():
     """Interfaccia Web dell'Assistente Vocale AMR Recchia per dipendenti e officina."""
     return render_template("voice.html")
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# COCKPIT VOCALE UNIVERSALE PWA — 8 NUOVE SCHEDE MONDAY (SOLO SCHEDE NEW)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _get_cockpit_user() -> dict | None:
+    """Autenticazione stretta basata su PIN personale (cookie HttpOnly o header X-AMR-PIN)."""
+    pin = (
+        request.cookies.get("amr_cockpit_pin")
+        or request.headers.get("X-AMR-PIN")
+        or ""
+    ).strip()
+    if not pin:
+        return None
+    return user_auth.get_user_by_pin(pin)
+
+
+@app.route("/cockpit", methods=["GET"])
+@app.route("/vocale-new", methods=["GET"])
+def cockpit_view():
+    """Interfaccia PWA del Cockpit Vocale Universale sulle 8 nuove schede Monday."""
+    return render_template("cockpit.html")
+
+
+@app.route("/cockpit-manifest.json", methods=["GET"])
+def cockpit_manifest():
+    return jsonify({
+        "name": "AMR Cockpit Vocale",
+        "short_name": "AMR Cockpit",
+        "start_url": "/cockpit",
+        "display": "standalone",
+        "background_color": "#0A0E17",
+        "theme_color": "#0A0E17",
+        "icons": [
+            {"src": "/static/favicon.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/static/favicon.png", "sizes": "512x512", "type": "image/png"},
+        ],
+    }), 200
+
+
+@app.route("/api/cockpit/login", methods=["POST"])
+def api_cockpit_login():
+    ip = get_client_ip()
+    allowed, retry_after = rate_limiter.is_allowed(f"cockpit_login_{ip}", max_requests=15, window_seconds=60)
+    if not allowed:
+        return jsonify({"ok": False, "error": f"Troppi tentativi. Riprova tra {retry_after}s."}), 429
+
+    data = request.get_json(silent=True) or {}
+    pin = str(data.get("pin") or "").strip()
+    u = user_auth.get_user_by_pin(pin)
+    if not u:
+        return jsonify({"ok": False, "error": "PIN aziendale non riconosciuto."}), 401
+
+    boot = voice_cockpit_engine.get_cockpit_bootstrap(u)
+    resp = make_response(jsonify(boot), 200)
+    resp.set_cookie(
+        "amr_cockpit_pin",
+        pin,
+        max_age=60 * 60 * 24 * 30,
+        httponly=True,
+        samesite="Lax",
+        secure=request.is_secure,
+    )
+    return resp
+
+
+@app.route("/api/cockpit/logout", methods=["POST"])
+def api_cockpit_logout():
+    resp = make_response(jsonify({"ok": True}), 200)
+    resp.delete_cookie("amr_cockpit_pin")
+    return resp
+
+
+@app.route("/api/cockpit/bootstrap", methods=["GET"])
+def api_cockpit_bootstrap():
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Sessione non autenticata."}), 401
+    board_id = (request.args.get("board_id") or "").strip() or None
+    force = request.args.get("force") == "1"
+    return jsonify(voice_cockpit_engine.get_cockpit_bootstrap(u, board_id=board_id, force=force)), 200
+
+
+@app.route("/api/cockpit/plan", methods=["POST"])
+def api_cockpit_plan():
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+
+    ip = get_client_ip()
+    allowed, retry_after = rate_limiter.is_allowed(f"cockpit_plan_{ip}", max_requests=25, window_seconds=60)
+    if not allowed:
+        return jsonify({"ok": False, "error": f"Troppe richieste ravvicinate. Riprova tra {retry_after}s."}), 429
+
+    text = ""
+    original_text = ""
+    detected_lang = "it"
+    active_board_id = None
+    active_item_id = None
+
+    if "audio" in request.files:
+        af = request.files["audio"]
+        audio_bytes = af.read()
+        mime_type = af.content_type or "audio/webm"
+        active_board_id = (request.form.get("active_board_id") or "").strip() or None
+        active_item_id = (request.form.get("active_item_id") or "").strip() or None
+        tr = voice_cockpit_engine.transcribe_audio_multilingual(audio_bytes, mime_type, u)
+        text = (tr.get("text") or "").strip()
+        original_text = (tr.get("transcription") or text).strip()
+        detected_lang = tr.get("language") or "it"
+        if not text:
+            return jsonify({"ok": False, "error": tr.get("error") or "Nessuna voce comprensibile rilevata."}), 200
+    else:
+        data = request.get_json(silent=True) or {}
+        text = (data.get("text") or "").strip()
+        active_board_id = (data.get("active_board_id") or "").strip() or None
+        active_item_id = (data.get("active_item_id") or "").strip() or None
+        if not text:
+            return jsonify({"ok": False, "error": "Comando vuoto."}), 400
+
+    res = voice_cockpit_engine.plan_voice_command(
+        spoken_text=text,
+        user=u,
+        original_text=original_text or None,
+        detected_lang=detected_lang,
+        active_board_id=active_board_id,
+        active_item_id=active_item_id,
+    )
+    return jsonify(res), 200
+
+
+@app.route("/api/cockpit/confirm", methods=["POST"])
+def api_cockpit_confirm():
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+
+    data = request.get_json(silent=True) or {}
+    token = (data.get("action_token") or "").strip()
+    if not token:
+        return jsonify({"ok": False, "error": "Token di conferma mancante."}), 400
+    selected_ids = data.get("selected_change_ids")
+    if selected_ids is not None and not isinstance(selected_ids, list):
+        selected_ids = None
+
+    res = voice_cockpit_engine.execute_confirmed_plan(token, u, selected_change_ids=selected_ids)
+    return jsonify(res), 200
 
 
 @app.route("/timbrature", methods=["GET"])
