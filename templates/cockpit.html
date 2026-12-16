@@ -275,9 +275,80 @@
     /* SEARCH & ITEMS TABLE */
     .search-row {
       display: flex;
+      flex-direction: column;
       gap: 8px;
       padding: 12px 16px;
       border-bottom: 1px solid var(--border);
+    }
+    .search-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-input-box {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+    .search-input-box .input {
+      padding-right: 36px;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .search-clear-btn:hover { background: var(--surface-2); color: #fff; }
+    .search-mic-btn {
+      min-width: 42px;
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all .14s;
+    }
+    .search-mic-btn:hover { border-color: var(--accent); color: #fff; }
+    .search-mic-btn.recording {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 0 6px rgba(223,49,49,0.22);
+      animation: recPulse 1s ease-in-out infinite alternate;
+    }
+    .search-status {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cross-hits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .input {
       width: 100%;
@@ -595,7 +666,24 @@
           <a id="activeBoardLink" href="#" target="_blank" class="btn">Apri Monday ↗</a>
         </div>
         <div class="search-row">
-          <input id="searchInput" class="input" type="search" placeholder="Cerca cliente, codice commessa, stato o gruppo...">
+          <div class="search-bar-wrap">
+            <div class="search-input-box">
+              <input id="searchInput" class="input" type="search" placeholder="Cerca cliente, commessa, stato o usa il microfono...">
+              <button id="btnSearchClear" class="search-clear-btn" title="Pulisci ricerca" aria-label="Pulisci ricerca">✕</button>
+            </div>
+            <button id="btnSearchMic" class="search-mic-btn" title="Ricerca vocale (IT / AR)" aria-label="Avvia ricerca vocale">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+              <span id="searchMicLabel">Voce</span>
+            </button>
+          </div>
+          <div id="searchStatus" class="search-status">
+            <span id="searchStatusText"></span>
+            <div id="searchCrossHits" class="cross-hits"></div>
+          </div>
         </div>
         <div class="items-list" id="itemsList"></div>
         <div id="itemInspector">
@@ -887,12 +975,122 @@
     if (state.selectedItem) setFocusItem(state.selectedItem);
   });
   $('btnClearFocus').addEventListener('click', () => setFocusItem(null));
-  $('searchInput').addEventListener('input', renderItems);
+  $('searchInput').addEventListener('input', () => {
+    $('btnSearchClear').style.display = $('searchInput').value ? 'inline-flex' : 'none';
+    renderItems();
+  });
+  $('btnSearchClear').addEventListener('click', () => {
+    $('searchInput').value = '';
+    $('btnSearchClear').style.display = 'none';
+    $('searchStatus').style.display = 'none';
+    $('searchCrossHits').innerHTML = '';
+    renderItems();
+  });
   $('btnRefresh').addEventListener('click', () => switchBoard(state.activeBoardId, true));
   $('btnLogout').addEventListener('click', async () => {
     await fetch('/api/cockpit/logout', { method: 'POST' });
     location.reload();
   });
+
+  // ── VOICE SEARCH IN SEARCH BAR ──
+  let searchRec = false;
+  let searchMR = null;
+  let searchChunks = [];
+  let searchTimer = null;
+
+  async function toggleSearchMic() {
+    if (searchRec) {
+      stopSearchMic();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeOpts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      const chosenMime = mimeOpts.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+      const mr = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+      searchMR = mr;
+      searchChunks = [];
+      mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) searchChunks.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(searchChunks, { type: mr.mimeType || 'audio/webm' });
+        await runVoiceSearch(blob);
+      };
+      mr.start();
+      searchRec = true;
+      $('btnSearchMic').classList.add('recording');
+      $('searchMicLabel').textContent = 'Stop';
+      $('searchStatus').style.display = 'flex';
+      $('searchStatusText').textContent = '🎙️ Ascolto ricerca... pronuncia cliente, commessa o stato (tocca Stop)';
+      $('searchCrossHits').innerHTML = '';
+      searchTimer = setTimeout(stopSearchMic, 12000);
+    } catch (e) {
+      $('searchStatus').style.display = 'flex';
+      $('searchStatusText').textContent = 'Microfono non disponibile per la ricerca vocale.';
+    }
+  }
+
+  function stopSearchMic() {
+    if (!searchRec) return;
+    searchRec = false;
+    clearTimeout(searchTimer);
+    $('btnSearchMic').classList.remove('recording');
+    $('searchMicLabel').textContent = '...';
+    $('searchStatusText').textContent = 'Trascrizione ricerca con Gemini...';
+    if (searchMR && searchMR.state !== 'inactive') searchMR.stop();
+  }
+
+  async function runVoiceSearch(blob) {
+    const fd = new FormData();
+    fd.append('audio', blob, 'search.webm');
+    try {
+      const r = await fetch('/api/cockpit/transcribe', { method: 'POST', body: fd });
+      const d = await r.json();
+      $('searchMicLabel').textContent = 'Voce';
+      if (!d.ok || !d.query) {
+        $('searchStatus').style.display = 'flex';
+        $('searchStatusText').textContent = d.error || 'Nessun termine rilevato. Riprova.';
+        return;
+      }
+      $('searchInput').value = d.query;
+      $('btnSearchClear').style.display = 'inline-flex';
+      renderItems();
+
+      // Se trova esattamente 1 elemento sulla scheda corrente, apre subito l'ispettore
+      const qLow = d.query.toLowerCase();
+      const localMatches = state.items.filter((it) =>
+        (it.name + ' ' + it.commessa + ' ' + it.group_title + ' ' + it.primary_status).toLowerCase().includes(qLow)
+      );
+      if (localMatches.length === 1) {
+        selectItem(localMatches[0]);
+      }
+
+      $('searchStatus').style.display = 'flex';
+      $('searchStatusText').textContent = `Filtro vocale: “${d.query}” (${localMatches.length} su questa scheda)`;
+
+      const otherHits = (d.cross_hits || []).filter((h) => h.board_id !== state.activeBoardId);
+      const wrap = $('searchCrossHits');
+      wrap.innerHTML = '';
+      otherHits.forEach((h) => {
+        const chip = document.createElement('button');
+        chip.className = 'ex-chip';
+        chip.textContent = `${h.short} (${h.count}) ↗`;
+        chip.addEventListener('click', async () => {
+          const savedQuery = $('searchInput').value;
+          await switchBoard(h.board_id, false);
+          $('searchInput').value = savedQuery;
+          $('btnSearchClear').style.display = savedQuery ? 'inline-flex' : 'none';
+          renderItems();
+        });
+        wrap.appendChild(chip);
+      });
+    } catch (e) {
+      $('searchMicLabel').textContent = 'Voce';
+      $('searchStatusText').textContent = 'Errore durante la ricerca vocale.';
+    }
+  }
+
+  $('btnSearchMic').addEventListener('click', toggleSearchMic);
 
   function renderExamples() {
     const tier = state.user?.role_tier || 'operator';

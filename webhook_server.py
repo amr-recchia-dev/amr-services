@@ -421,6 +421,27 @@ def api_cockpit_plan():
     return jsonify(res), 200
 
 
+@app.route("/api/cockpit/transcribe", methods=["POST"])
+def api_cockpit_transcribe():
+    """Trascrive un comando vocale breve per la barra di ricerca del Cockpit (IT + AR/Darija)."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+
+    ip = get_client_ip()
+    allowed, retry_after = rate_limiter.is_allowed(f"cockpit_search_{ip}", max_requests=30, window_seconds=60)
+    if not allowed:
+        return jsonify({"ok": False, "error": f"Troppe richieste ravvicinate. Riprova tra {retry_after}s."}), 429
+
+    if "audio" not in request.files:
+        return jsonify({"ok": False, "error": "Audio mancante."}), 400
+    af = request.files["audio"]
+    audio_bytes = af.read()
+    mime_type = af.content_type or "audio/webm"
+    res = voice_cockpit_engine.transcribe_search_query(audio_bytes, mime_type, u)
+    return jsonify(res), 200
+
+
 @app.route("/api/cockpit/confirm", methods=["POST"])
 def api_cockpit_confirm():
     u = _get_cockpit_user()

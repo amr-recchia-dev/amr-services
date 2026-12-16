@@ -199,11 +199,22 @@ def monday_query(query: str, variables: dict | None = None) -> dict:
 # RBAC: PERMESSI SULLE 8 NUOVE SCHEDE PER RUOLO / PIN
 # ═══════════════════════════════════════════════════════════════════════════
 
+# Whitelist esplicita per NEW COMMERCIALE (2133436509) e AMMINISTRAZIONE NEW (5107455153):
+# Solo Gary (ordini@), Massimo (info@), Alessandro (amministrazione@) + Tech Admin (riccardo.g@)
+COMMERCIAL_ALLOWED_EMAILS = {
+    "ordini@amrrecchia.it",
+    "info@amrrecchia.it",
+    "amministrazione@amrrecchia.it",
+    "riccardo.g@zaffiroweb.com",
+}
+
+
 def get_user_role_tier(user: dict | None) -> str:
     """Restituisce 'commercial', 'management' oppure 'operator'."""
     if not user:
         return "none"
-    if user.get("is_commercial"):
+    email = (user.get("email") or "").strip().lower()
+    if email in COMMERCIAL_ALLOWED_EMAILS:
         return "commercial"
     dept = (user.get("department") or "").lower()
     if any(k in dept for k in ("capo produzione", "progettazione", "direzione")):
@@ -551,6 +562,52 @@ def transcribe_audio_multilingual(audio_bytes: bytes, mime_type: str, user: dict
             logger.warning("Gemini audio (%s) errore: %s", model, e)
 
     return {"text": "", "transcription": "", "language": "it", "error": "Trascrizione non riuscita"}
+
+
+def transcribe_search_query(audio_bytes: bytes, mime_type: str, user: dict) -> dict:
+    """
+    Trascrive una breve richiesta vocale per la barra di ricerca del Cockpit
+    estrendo solo il termine di ricerca pulito (cliente, codice commessa, stato o gruppo).
+    """
+    tr = transcribe_audio_multilingual(audio_bytes, mime_type, user)
+    raw_it = (tr.get("text") or "").strip()
+    if not raw_it:
+        return {"ok": False, "query": "", "error": tr.get("error") or "Nessuna voce rilevata."}
+
+    # Rimuove verbi/prefissi vocali comuni ("cerca...", "trova...", "mostrami...", "commessa...")
+    cleaned = re.sub(
+        r"^(?:cerca|cercami|trova|trovami|filtra|mostra|mostrami|apri|vedi|fammi\s+vedere)\s+(?:la\s+|il\s+|le\s+|i\s+|l')?(?:commessa\s+|progetto\s+|cliente\s+|scheda\s+)?",
+        "",
+        raw_it,
+        flags=re.IGNORECASE,
+    ).strip(" .,:;?!\"'")
+    cleaned = cleaned or raw_it
+
+    # Controlla anche corrispondenze rapide su tutte le board autorizzate (per ricerca cross-board)
+    q_low = cleaned.lower()
+    cross_hits = []
+    for bid in get_allowed_board_ids(user):
+        items = get_board_items(bid)
+        cnt = sum(
+            1 for it in items
+            if q_low in (f"{it['name']} {it['commessa']} {it['group_title']} {it['primary_status']}").lower()
+        )
+        if cnt > 0:
+            cross_hits.append({
+                "board_id": bid,
+                "board_name": NEW_BOARDS_CATALOG[bid]["name"],
+                "short": NEW_BOARDS_CATALOG[bid]["short"],
+                "count": cnt,
+            })
+
+    return {
+        "ok": True,
+        "query": cleaned,
+        "raw_text": raw_it,
+        "transcription": tr.get("transcription") or raw_it,
+        "language": tr.get("language") or "it",
+        "cross_hits": cross_hits,
+    }
 
 
 def translate_text_if_arabic(text: str) -> dict:
