@@ -393,30 +393,125 @@
     .badge-warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35); color: #FCD34D; }
     .badge-err { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.35); color: #FCA5A5; }
 
-    /* ITEM INSPECTOR */
-    #itemInspector {
-      border-top: 1px solid var(--border);
-      background: #0E1420;
-      padding: 14px 16px;
+    /* ITEM SUMMARY SLIDE-OVER DRAWER (360°) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 8, 15, 0.72);
+      backdrop-filter: blur(4px);
       display: none;
+      justify-content: flex-end;
     }
-    .inspector-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-      max-height: 240px;
+    .drawer-backdrop.open { display: flex; }
+    .drawer-panel {
+      width: 100%;
+      max-width: 680px;
+      height: 100dvh;
+      background: var(--bg);
+      border-left: 1px solid var(--border-hi);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: -16px 0 48px rgba(0, 0, 0, 0.55);
+    }
+    .drawer-hd {
+      padding: 16px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .drawer-body {
+      flex: 1;
       overflow-y: auto;
+      padding: 18px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .drawer-ft {
+      padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .drawer-sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cross-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+    }
+    .cross-card {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .12s, background .12s;
+    }
+    .cross-card:hover { border-color: var(--border-hi); background: var(--surface-2); }
+    .cross-card.current { border-color: var(--accent); background: rgba(223,49,49,0.1); }
+    .cross-card .cb-name { font-size: 11px; font-weight: 700; color: #fff; }
+    .cross-card .cb-st { margin-top: 4px; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
     }
     .col-kv {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 9px;
+      padding: 9px 11px;
     }
     .col-k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-    .col-v { font-size: 12.5px; color: #fff; font-weight: 500; margin-top: 2px; word-break: break-word; }
-    .col-v.empty { color: #475569; font-style: italic; }
+    .col-v { font-size: 13px; color: #fff; font-weight: 600; margin-top: 3px; word-break: break-word; }
+    .col-v.empty { color: #475569; font-weight: 400; font-style: italic; }
+    .col-v a { color: #38BDF8; text-decoration: none; }
+    .col-v a:hover { text-decoration: underline; }
+    .asset-list { display: flex; flex-direction: column; gap: 6px; }
+    .asset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      font-size: 12.5px;
+    }
+    .asset-row:hover { border-color: var(--border-hi); background: var(--surface-2); }
+    .upd-list { display: flex; flex-direction: column; gap: 8px; }
+    .upd-card {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: #E2E8F0;
+      white-space: pre-line;
+    }
+    .upd-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
 
     /* VOICE COCKPIT PANEL (RIGHT) */
     .voice-sticky { position: sticky; top: 126px; display: flex; flex-direction: column; gap: 14px; }
@@ -686,19 +781,6 @@
           </div>
         </div>
         <div class="items-list" id="itemsList"></div>
-        <div id="itemInspector">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div>
-              <div style="font-size:13.5px;font-weight:700;color:#fff;" id="inspTitle">—</div>
-              <div style="font-size:11.5px;color:var(--muted);" id="inspSub">—</div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              <a id="inspMondayUrl" href="#" target="_blank" class="btn">Scheda ↗</a>
-              <button class="btn btn-accent" id="btnFocusVoice">🎙️ Modifica con voce</button>
-            </div>
-          </div>
-          <div class="inspector-grid" id="inspCols"></div>
-        </div>
       </section>
 
       <!-- RIGHT: UNIVERSAL VOICE COMMAND PANEL -->
@@ -758,6 +840,29 @@
       <button class="mnav-btn" data-mtab="boards">📋 Schede</button>
       <button class="mnav-btn" data-mtab="history">🕒 Storico</button>
     </nav>
+
+    <!-- 360° COMMESSA SUMMARY SLIDE-OVER DRAWER -->
+    <div id="summaryDrawer" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-panel">
+        <div class="drawer-hd">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="drawerBoardBadge" class="badge">SCHEDA</span>
+              <span id="drawerCommessa" class="mono" style="font-size:12px;color:#CBD5E1;"></span>
+              <span id="drawerStatusBadge" class="badge"></span>
+            </div>
+            <h2 id="drawerTitle" style="font-size:17px;font-weight:800;color:#fff;margin-top:6px;">Caricamento commessa...</h2>
+            <div id="drawerSub" style="font-size:12px;color:var(--muted);margin-top:3px;"></div>
+          </div>
+          <button id="btnCloseDrawer" class="btn" style="min-width:36px;padding:0;" title="Chiudi (Esc)" aria-label="Chiudi">✕</button>
+        </div>
+        <div id="drawerBody" class="drawer-body"></div>
+        <div class="drawer-ft">
+          <a id="drawerMondayUrl" href="#" target="_blank" class="btn" style="min-height:42px;">Apri su Monday ↗</a>
+          <button id="btnDrawerVoice" class="btn btn-accent" style="flex:1;min-height:42px;font-size:13.5px;">🎙️ Modifica questa commessa con voce</button>
+        </div>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -887,7 +992,6 @@
 
   async function switchBoard(boardId, force = false) {
     state.selectedItem = null;
-    $('itemInspector').style.display = 'none';
     $('activeBoardSub').textContent = 'Aggiornamento da Monday...';
     await tryAutoBootstrap(boardId, force);
   }
@@ -934,26 +1038,190 @@
     });
   }
 
+  let drawerCurrentItem = null;
+
+  function closeDrawer() {
+    $('summaryDrawer').classList.remove('open');
+  }
+  $('btnCloseDrawer').addEventListener('click', closeDrawer);
+  $('summaryDrawer').addEventListener('click', (e) => {
+    if (e.target === $('summaryDrawer')) closeDrawer();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('summaryDrawer').classList.contains('open')) closeDrawer();
+  });
+
+  function formatCellValue(c) {
+    const t = c.text || '';
+    if (!t) return '<span class="col-v empty">Vuoto</span>';
+    if (c.type === 'status') {
+      return `<div class="col-v"><span class="${statusClass(t)}">${esc(t)}</span></div>`;
+    }
+    if (c.type === 'email') {
+      return `<div class="col-v"><a href="mailto:${esc(t)}">${esc(t)}</a></div>`;
+    }
+    if (c.type === 'phone') {
+      return `<div class="col-v mono"><a href="tel:${esc(t)}">${esc(t)}</a></div>`;
+    }
+    if (c.type === 'link' || /^https?:\/\//i.test(t)) {
+      const m = t.match(/https?:\/\/\S+/i);
+      const href = m ? m[0] : t;
+      return `<div class="col-v"><a href="${esc(href)}" target="_blank">${esc(t.length > 42 ? t.slice(0, 42) + '…' : t)} ↗</a></div>`;
+    }
+    if (['date', 'timeline', 'numbers'].includes(c.type)) {
+      return `<div class="col-v mono">${esc(t)}</div>`;
+    }
+    return `<div class="col-v">${esc(t)}</div>`;
+  }
+
+  async function openCommessaDrawer(boardId, itemId, quickPreview = null) {
+    $('summaryDrawer').classList.add('open');
+    if (quickPreview) {
+      drawerCurrentItem = quickPreview;
+      $('drawerBoardBadge').textContent = quickPreview.board_name || 'SCHEDA';
+      $('drawerCommessa').textContent = quickPreview.commessa || ('#' + itemId);
+      $('drawerStatusBadge').className = statusClass(quickPreview.primary_status);
+      $('drawerStatusBadge').textContent = quickPreview.primary_status || '—';
+      $('drawerTitle').textContent = quickPreview.name || 'Commessa';
+      $('drawerSub').textContent = `Gruppo: ${quickPreview.group_title || '—'}${quickPreview.due_date ? ' • Consegna: ' + quickPreview.due_date : ''}`;
+      $('drawerMondayUrl').href = quickPreview.monday_url || '#';
+    }
+    $('drawerBody').innerHTML = `<div style="padding:28px 0;text-align:center;color:var(--muted);">Caricamento riepilogo completo 360° da Monday...</div>`;
+
+    try {
+      const r = await fetch(`/api/cockpit/item-summary?board_id=${encodeURIComponent(boardId)}&item_id=${encodeURIComponent(itemId)}`);
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        $('drawerBody').innerHTML = `<div style="padding:20px;color:#FCA5A5;">${esc(d.error || 'Impossibile caricare il riepilogo.')}</div>`;
+        return;
+      }
+      const it = d.item;
+      drawerCurrentItem = it;
+      $('drawerBoardBadge').textContent = it.board_name;
+      $('drawerCommessa').textContent = it.commessa || ('#' + it.id);
+      $('drawerStatusBadge').className = statusClass(it.primary_status);
+      $('drawerStatusBadge').textContent = it.primary_status || '—';
+      $('drawerTitle').textContent = it.name;
+      $('drawerSub').textContent = `Gruppo: ${it.group_title}${it.due_date ? ' • Consegna: ' + it.due_date : ''}${it.updated_at ? ' • Agg. ' + it.updated_at : ''}`;
+      $('drawerMondayUrl').href = it.monday_url;
+
+      const crossHtml = (it.cross_boards || []).length ? `
+        <div>
+          <div class="drawer-sec-title">
+            <span>Avanzamento Commessa sui Reparti (${it.cross_boards.length})</span>
+            <span style="font-weight:400;text-transform:none;">Clicca un reparto per vedere i suoi dati</span>
+          </div>
+          <div class="cross-grid">
+            ${it.cross_boards.map((cb) => `
+              <button class="cross-card ${cb.is_current ? 'current' : ''}" data-cb-bid="${esc(cb.board_id)}" data-cb-iid="${esc(cb.item_id)}">
+                <div class="cb-name">${esc(cb.short)}</div>
+                <div class="cb-st"><span class="${statusClass(cb.status)}">${esc(cb.status)}</span></div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const filledHtml = (it.columns_filled || []).map((c) => `
+        <div class="col-kv">
+          <div class="col-k">${esc(c.title)}</div>
+          ${formatCellValue(c)}
+        </div>
+      `).join('');
+
+      const emptyHtml = (it.columns_empty || []).map((c) => `
+        <div class="col-kv">
+          <div class="col-k">${esc(c.title)}</div>
+          <div class="col-v empty">Vuoto</div>
+        </div>
+      `).join('');
+
+      const assetsHtml = (it.assets || []).length ? `
+        <div>
+          <div class="drawer-sec-title"><span>File & Allegati (${it.assets.length})</span></div>
+          <div class="asset-list">
+            ${it.assets.map((a) => `
+              <a class="asset-row" href="${esc(a.url)}" target="_blank" rel="noopener">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📎 ${esc(a.name)}</span>
+                <span class="badge">${esc(a.ext || 'FILE')} ↗</span>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const updatesHtml = (it.updates || []).length ? `
+        <div>
+          <div class="drawer-sec-title"><span>Note & Aggiornamenti Monday (${it.updates.length})</span></div>
+          <div class="upd-list">
+            ${it.updates.map((u) => `
+              <div class="upd-card">
+                <div class="upd-meta">
+                  <strong>${esc(u.author)}</strong>
+                  <span class="mono">${esc(u.created_at)}</span>
+                </div>
+                <div>${esc(u.text)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      $('drawerBody').innerHTML = `
+        ${crossHtml}
+        <div>
+          <div class="drawer-sec-title">
+            <span>Dati Compilati (${(it.columns_filled || []).length})</span>
+            ${(it.columns_empty || []).length ? `<button id="btnToggleEmpty" class="btn" style="min-height:26px;padding:0 9px;font-size:11px;">Mostra anche campi vuoti (${it.columns_empty.length})</button>` : ''}
+          </div>
+          <div class="summary-grid">${filledHtml || '<div style="color:var(--muted);">Nessun campo compilato su questa scheda.</div>'}</div>
+          <div id="emptyColsWrap" class="summary-grid" style="display:none;margin-top:8px;">${emptyHtml}</div>
+        </div>
+        ${assetsHtml}
+        ${updatesHtml}
+      `;
+
+      // Bind cross-board switches
+      $('drawerBody').querySelectorAll('.cross-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bid = btn.dataset.cbBid;
+          const iid = btn.dataset.cbIid;
+          if (bid && iid) openCommessaDrawer(bid, iid);
+        });
+      });
+      const toggleBtn = $('btnToggleEmpty');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          const w = $('emptyColsWrap');
+          const open = w.style.display === 'none';
+          w.style.display = open ? 'grid' : 'none';
+          toggleBtn.textContent = open
+            ? `Nascondi campi vuoti (${it.columns_empty.length})`
+            : `Mostra anche campi vuoti (${it.columns_empty.length})`;
+        });
+      }
+    } catch (e) {
+      $('drawerBody').innerHTML = `<div style="padding:20px;color:#FCA5A5;">Errore caricamento riepilogo commessa.</div>`;
+    }
+  }
+
   function selectItem(it) {
     state.selectedItem = it;
     renderItems();
-    $('inspTitle').textContent = it.name;
-    $('inspSub').textContent = `${it.board_name} • ${it.commessa || '#' + it.id} • Gruppo: ${it.group_title}`;
-    $('inspMondayUrl').href = it.monday_url;
-    const grid = $('inspCols');
-    grid.innerHTML = '';
-    (it.columns || []).forEach((c) => {
-      if (['subtasks', 'button', 'direct_doc'].includes(c.type)) return;
-      const box = document.createElement('div');
-      box.className = 'col-kv';
-      box.innerHTML = `
-        <div class="col-k">${esc(c.title)}</div>
-        <div class="col-v ${c.text ? '' : 'empty'}">${esc(c.text || 'Vuoto')}</div>
-      `;
-      grid.appendChild(box);
-    });
-    $('itemInspector').style.display = 'block';
+    openCommessaDrawer(it.board_id, it.id, it);
   }
+
+  $('btnDrawerVoice').addEventListener('click', () => {
+    if (drawerCurrentItem) {
+      setFocusItem({
+        id: drawerCurrentItem.id,
+        name: drawerCurrentItem.name,
+        board_id: drawerCurrentItem.board_id,
+        board_name: drawerCurrentItem.board_name,
+      });
+    }
+    closeDrawer();
+  });
 
   function setFocusItem(it) {
     state.focusItem = it;
@@ -971,9 +1239,6 @@
     }
   }
 
-  $('btnFocusVoice').addEventListener('click', () => {
-    if (state.selectedItem) setFocusItem(state.selectedItem);
-  });
   $('btnClearFocus').addEventListener('click', () => setFocusItem(null));
   $('searchInput').addEventListener('input', () => {
     $('btnSearchClear').style.display = $('searchInput').value ? 'inline-flex' : 'none';

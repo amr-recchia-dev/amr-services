@@ -373,6 +373,20 @@ def api_cockpit_bootstrap():
     return jsonify(voice_cockpit_engine.get_cockpit_bootstrap(u, board_id=board_id, force=force)), 200
 
 
+@app.route("/api/cockpit/item-summary", methods=["GET"])
+def api_cockpit_item_summary():
+    """Restituisce il riepilogo completo 360° (colonne, file, commenti e stato sugli altri reparti) di una commessa."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Sessione non autenticata."}), 401
+    board_id = (request.args.get("board_id") or "").strip()
+    item_id = (request.args.get("item_id") or "").strip()
+    if not board_id or not item_id:
+        return jsonify({"ok": False, "error": "board_id e item_id obbligatori."}), 400
+    res = voice_cockpit_engine.get_commessa_full_summary(u, board_id, item_id)
+    return jsonify(res), (200 if res.get("ok") else 403)
+
+
 @app.route("/api/cockpit/plan", methods=["POST"])
 def api_cockpit_plan():
     u = _get_cockpit_user()

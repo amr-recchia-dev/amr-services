@@ -483,6 +483,167 @@ def get_cockpit_bootstrap(user: dict, board_id: str | None = None, force: bool =
     }
 
 
+def get_commessa_full_summary(user: dict, board_id: str, item_id: str) -> dict:
+    """
+    Restituisce il riepilogo completo 360° di una commessa:
+    - Tutte le colonne (valori live), i file allegati con link e gli ultimi 15 commenti/updates dell'item selezionato.
+    - Lo stato della stessa commessa (match per codice COMM-... o nome) su TUTTE le altre schede NEW autorizzate all'utente.
+    """
+    bid = str(board_id).strip()
+    iid = str(item_id).strip()
+    ok_acc, acc_err = can_access_new_board(user, bid)
+    if not ok_acc:
+        return {"ok": False, "error": acc_err}
+
+    q = f"""
+    query {{
+      items(ids: ["{iid}"]) {{
+        id
+        name
+        created_at
+        updated_at
+        group {{ id title }}
+        board {{ id name }}
+        assets {{ id name file_extension public_url url }}
+        updates(limit: 15) {{
+          id
+          text_body
+          created_at
+          creator {{ name }}
+        }}
+        column_values {{
+          id
+          text
+          value
+          type
+          column {{ title }}
+        }}
+      }}
+    }}
+    """
+    res = monday_query(q)
+    items = (res.get("data") or {}).get("items") or []
+    if not items:
+        return {"ok": False, "error": f"Commessa #{iid} non trovata."}
+
+    it = items[0]
+    real_bid = str((it.get("board") or {}).get("id") or bid)
+    ok_acc2, acc_err2 = can_access_new_board(user, real_bid)
+    if not ok_acc2:
+        return {"ok": False, "error": acc_err2}
+
+    meta = NEW_BOARDS_CATALOG[real_bid]
+    cols_filled = []
+    cols_empty = []
+    commessa_code = ""
+    primary_status = ""
+    due_date = ""
+
+    for cv in it.get("column_values", []):
+        cid = cv["id"]
+        ctype = cv.get("type") or ""
+        if ctype in ("subtasks", "button", "direct_doc"):
+            continue
+        title = (cv.get("column") or {}).get("title") or cid
+        txt = (cv.get("text") or "").strip()
+        # Per colonne link/file estrai eventuale URL leggibile
+        if cid == meta["commessa_col"]:
+            commessa_code = txt
+        if cid == meta["primary_status_col"]:
+            primary_status = txt
+        if cid == meta["date_col"]:
+            due_date = txt
+
+        entry = {"id": cid, "title": title, "type": ctype, "text": txt}
+        if txt:
+            cols_filled.append(entry)
+        else:
+            cols_empty.append(entry)
+
+    # Mappa trasversale 360° su tutte le altre schede NEW autorizzate all'utente
+    item_name_low = (it.get("name") or "").strip().lower()
+    cross_boards = []
+    for obid in get_allowed_board_ids(user):
+        ometa = NEW_BOARDS_CATALOG[obid]
+        if obid == real_bid:
+            cross_boards.append({
+                "board_id": obid,
+                "board_name": ometa["name"],
+                "short": ometa["short"],
+                "item_id": str(it["id"]),
+                "status": primary_status or "—",
+                "group_title": (it.get("group") or {}).get("title") or "",
+                "due_date": due_date,
+                "is_current": True,
+                "monday_url": f"https://amr-srl.monday.com/boards/{obid}/pulses/{it['id']}",
+            })
+            continue
+
+        oitems = get_board_items(obid)
+        found = None
+        if commessa_code:
+            found = next((x for x in oitems if (x.get("commessa") or "").strip().lower() == commessa_code.lower()), None)
+        if not found and item_name_low:
+            found = next((x for x in oitems if (x.get("name") or "").strip().lower() == item_name_low), None)
+        if found:
+            cross_boards.append({
+                "board_id": obid,
+                "board_name": ometa["name"],
+                "short": ometa["short"],
+                "item_id": found["id"],
+                "status": found["primary_status"] or "—",
+                "group_title": found["group_title"],
+                "due_date": found["due_date"],
+                "is_current": False,
+                "monday_url": found["monday_url"],
+            })
+
+    assets = [
+        {
+            "id": str(a.get("id") or ""),
+            "name": a.get("name") or "File",
+            "ext": (a.get("file_extension") or "").lstrip(".").upper(),
+            "url": a.get("public_url") or a.get("url") or "",
+        }
+        for a in (it.get("assets") or [])
+    ]
+
+    updates = [
+        {
+            "id": str(u.get("id") or ""),
+            "author": ((u.get("creator") or {}).get("name") or "Sistema").strip(),
+            "created_at": (u.get("created_at") or "")[:16].replace("T", " "),
+            "text": (u.get("text_body") or "").strip(),
+        }
+        for u in (it.get("updates") or [])
+        if (u.get("text_body") or "").strip()
+    ]
+
+    return {
+        "ok": True,
+        "item": {
+            "id": str(it["id"]),
+            "name": (it.get("name") or "").strip(),
+            "board_id": real_bid,
+            "board_name": meta["name"],
+            "board_short": meta["short"],
+            "group_id": (it.get("group") or {}).get("id") or "",
+            "group_title": (it.get("group") or {}).get("title") or "",
+            "commessa": commessa_code,
+            "primary_status": primary_status,
+            "due_date": due_date,
+            "created_at": (it.get("created_at") or "")[:10],
+            "updated_at": (it.get("updated_at") or "")[:16].replace("T", " "),
+            "monday_url": f"https://amr-srl.monday.com/boards/{real_bid}/pulses/{it['id']}",
+            "columns_filled": cols_filled,
+            "columns_empty": cols_empty,
+            "assets": assets,
+            "updates": updates,
+            "cross_boards": cross_boards,
+        },
+    }
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # TRASCRIZIONE AUDIO MULTILINGUA (ITALIANO + ARABO / DARIJA / TUNISINO)
 # ═══════════════════════════════════════════════════════════════════════════
