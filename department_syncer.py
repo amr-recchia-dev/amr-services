@@ -863,11 +863,35 @@ def _maybe_archive_completed_project(gp_id: str, commessa_code: str, adm_item: d
     return False
 
 
+def _filter_assets_by_column_ids(item: dict | None, allowed_col_ids: tuple[str, ...]) -> list[dict]:
+    """Restituisce solo gli asset appartenenti alle colonne file specificate (evita copia di disegni/STL in Foto/DDT)."""
+    if not item:
+        return []
+    allowed_asset_ids: set[str] = set()
+    for col in item.get("column_values", []):
+        if col.get("id") in allowed_col_ids and col.get("value"):
+            try:
+                parsed = json.loads(col["value"])
+                for f in parsed.get("files") or []:
+                    if f.get("assetId"):
+                        allowed_asset_ids.add(str(f["assetId"]))
+            except Exception:
+                pass
+    if not allowed_asset_ids:
+        return []
+    return [a for a in item.get("assets", []) if str(a.get("id")) in allowed_asset_ids]
+
+
 def sync_to_cq_imballaggio(gp_item_id: str) -> dict:
     """
     Crea o aggiorna la scheda commessa in CQ & IMBALLAGGIO (5110293635)
     appena tutti i reparti di produzione attivi (TAGLIO E FRESA e/o FINITURE) sono Fatto.
     """
+    with _dept_sync_lock:
+        return _sync_to_cq_imballaggio_locked(gp_item_id)
+
+
+def _sync_to_cq_imballaggio_locked(gp_item_id: str) -> dict:
     gp_item = _fetch_single_item(str(gp_item_id))
     if not gp_item:
         return {"ok": False, "reason": "Progetto GP NEW non trovato"}
@@ -960,6 +984,16 @@ def sync_to_logistica_new(
     Crea o aggiorna la scheda spedizione su LOGISTICA NEW (5110293640)
     quando CQ & IMBALLAGGIO è APPROVATO + IMBALLATO (o NON SERVE).
     """
+    with _dept_sync_lock:
+        return _sync_to_logistica_new_locked(commessa_code, gp_item, cq_item=cq_item, adm_item=adm_item)
+
+
+def _sync_to_logistica_new_locked(
+    commessa_code: str,
+    gp_item: dict | None,
+    cq_item: dict | None = None,
+    adm_item: dict | None = None,
+) -> dict:
     ref_item = gp_item or cq_item or adm_item
     if not ref_item:
         return {"ok": False, "reason": "Nessun item di origine"}
@@ -1047,10 +1081,11 @@ def sync_to_logistica_new(
             )
         action_taken = f"Created #{log_id}"
 
-    # Copia foto imballo da CQ & IMBALLAGGIO (se presenti)
-    if log_id and cq_item and cq_item.get("assets"):
+    # Copia SOLO le foto imballo dalla colonna Foto Imballo (file_mma27yrz) di CQ & IMBALLAGGIO (mai disegni/STL)
+    imballo_assets = _filter_assets_by_column_ids(cq_item, ("file_mma27yrz",))
+    if log_id and imballo_assets:
         _sync_missing_assets_and_updates(
-            cq_item.get("assets", []),
+            imballo_assets,
             [],
             log_id,
             existing_log,
@@ -1246,14 +1281,6 @@ def sync_logistica_progress(log_item_id: str, column_id: str, new_label: str) ->
 
     if stato_ddt == "DDT FIRMATO":
         adm_updates["color_mm8y87rn"] = {"label": "FIRMATO"}
-        if adm_id and log_item.get("assets"):
-            _sync_missing_assets_and_updates(
-                log_item.get("assets", []),
-                [],
-                adm_id,
-                adm_item,
-                lambda _fname: "file_mm8yydw",
-            )
 
     if gp_id and gp_updates:
         _mark_bot_dept_write(BOARD_GESTIONE_PROGETTI_NEW, gp_id)
@@ -1268,6 +1295,20 @@ def sync_logistica_progress(log_item_id: str, column_id: str, new_label: str) ->
             f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_AMMINISTRAZIONE_NEW}, item_id: {adm_id}, column_values: $val) {{ id }} }}",
             {"val": json.dumps(adm_updates)},
         )
+        # Copia SOLO gli asset della colonna Foto Imballo / DDT Firmato (file_mma2sd7y) DOPO aver marcato bot_write e aggiornato DDT=FIRMATO
+        if stato_ddt == "DDT FIRMATO":
+            with _dept_sync_lock:
+                signed_ddt_assets = _filter_assets_by_column_ids(log_item, ("file_mma2sd7y",))
+                if signed_ddt_assets:
+                    adm_fresh_for_files = _fetch_single_item(adm_id) or adm_item
+                    _mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, adm_id)
+                    _sync_missing_assets_and_updates(
+                        signed_ddt_assets,
+                        [],
+                        adm_id,
+                        adm_fresh_for_files,
+                        lambda _fname: "file_mm8yydw",
+                    )
         # Ricontrolla se ora è sia Consegnato sia Fattura Saldo = PAGATA -> Archivia su GP NEW
         if stato_consegna == "Consegnato" and gp_id:
             adm_refreshed = _fetch_single_item(adm_id)
@@ -1319,17 +1360,7 @@ def sync_amministrazione_progress(adm_item_id: str, column_id: str, new_label: s
             log_updated = True
 
             # Propaga solo gli asset della colonna Documento DDT (file_mm8yydw) se presenti
-            ddt_col_raw = next((c for c in adm_item.get("column_values", []) if c["id"] == "file_mm8yydw"), None)
-            ddt_asset_ids = set()
-            if ddt_col_raw and ddt_col_raw.get("value"):
-                try:
-                    parsed = json.loads(ddt_col_raw["value"])
-                    for f in parsed.get("files") or []:
-                        if f.get("assetId"):
-                            ddt_asset_ids.add(str(f["assetId"]))
-                except Exception:
-                    pass
-            ddt_assets = [a for a in adm_item.get("assets", []) if str(a.get("id")) in ddt_asset_ids]
+            ddt_assets = _filter_assets_by_column_ids(adm_item, ("file_mm8yydw",))
             if ddt_assets:
                 _sync_missing_assets_and_updates(
                     ddt_assets,
