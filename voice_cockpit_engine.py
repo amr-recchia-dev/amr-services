@@ -377,7 +377,7 @@ def get_board_items(board_id: str, force: bool = False) -> list[dict]:
     q = f"""
     query {{
       boards(ids: [{bid}]) {{
-        items_page(limit: 120) {{
+        items_page(limit: 500) {{
           items {{
             id
             name
