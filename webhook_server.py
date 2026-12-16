@@ -1161,7 +1161,7 @@ def webhook_status_change():
 
     # 2. Se l'evento proviene da GESTIONE PROGETTI NEW (2136092569) -> Inoltro/Aggiornamento schede Reparto (Taglio / Finiture / Progettazione)
     if board_id == "2136092569":
-        if column_id in ("text_mm51yk45", "color_mma2wdgp", "color_mma2g1y4", "color_mma2jyx8"):
+        if column_id in ("text_mm51yk45", "numeric_mkvka3b0", "color_mma2wdgp", "color_mma2g1y4", "color_mma2jyx8"):
             return jsonify({"status": "ignored", "reason": "downstream_or_self_updated_col"}), 200
         if department_syncer._is_bot_dept_echo("2136092569", item_id):
             return jsonify({"status": "ignored", "reason": "bot_echo_gp_new"}), 200

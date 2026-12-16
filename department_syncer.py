@@ -280,6 +280,38 @@ def sync_project_to_departments(item_id: str, force: bool = False) -> dict:
         return _sync_project_to_departments_locked(item_id)
 
 
+def _calc_production_days(timeline_raw: str | dict | None) -> int | None:
+    """
+    Calcola automaticamente i giorni lavorativi inclusivi (lun-ven) dalla timeline 'Giorni di Produzione'.
+    Se l'intervallo cade interamente nel weekend (lavoro straordinario), restituisce i giorni di calendario inclusivi.
+    """
+    if not timeline_raw:
+        return None
+    try:
+        tl = json.loads(timeline_raw) if isinstance(timeline_raw, str) else timeline_raw
+        if not isinstance(tl, dict):
+            return None
+        from_s = (tl.get("from") or "").strip()
+        to_s = (tl.get("to") or "").strip()
+        if not from_s or not to_s:
+            return None
+        d_from = datetime.date.fromisoformat(from_s[:10])
+        d_to = datetime.date.fromisoformat(to_s[:10])
+        if d_to < d_from:
+            d_from, d_to = d_to, d_from
+        workdays = 0
+        cur = d_from
+        while cur <= d_to:
+            if cur.weekday() < 5:  # 0=Lun .. 4=Ven
+                workdays += 1
+            cur += datetime.timedelta(days=1)
+        if workdays > 0:
+            return workdays
+        return (d_to - d_from).days + 1
+    except Exception:
+        return None
+
+
 def _sync_project_to_departments_locked(item_id: str) -> dict:
     logger.info(f"🔄 Verifica assegnazione reparti per item #{item_id}...")
     q = f"""
@@ -332,6 +364,18 @@ def _sync_project_to_departments_locked(item_id: str) -> dict:
     stato_progetto = (cols.get("color_mm45raj9", {}).get("text") or "Da iniziare").strip()
     durata_stimata = (cols.get("numeric_mkvka3b0", {}).get("text") or "").strip()
     timeline_raw = cols.get("timerange_mkvkv498", {}).get("value")
+
+    # Calcolo automatico colonna Durata (numeric_mkvka3b0) basato su Giorni di Produzione (timerange_mkvkv498)
+    calc_days = _calc_production_days(timeline_raw)
+    if calc_days is not None:
+        calc_days_str = str(calc_days)
+        if board_id == BOARD_GESTIONE_PROGETTI_NEW and durata_stimata != calc_days_str:
+            monday_query(
+                f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_GESTIONE_PROGETTI_NEW}, item_id: {item_id}, column_values: $val) {{ id }} }}",
+                {"val": json.dumps({"numeric_mkvka3b0": calc_days_str})},
+            )
+            logger.info("⏱️ [GP NEW] Durata calcolata automaticamente da Giorni di Produzione per #%s: %s gg lavorativi", item_id, calc_days_str)
+        durata_stimata = calc_days_str
 
     if stato_progetto == "In corso":
         stato_prod = "In produzione"
@@ -516,14 +560,25 @@ def _sync_project_to_departments_locked(item_id: str) -> dict:
         prog_map = fetch_department_existing_items(BOARD_PROGETTAZIONE_NEW, "text_mm7nfz5s")
         existing_p = prog_map.get(commessa_code) or prog_map.get(item_name.lower())
 
+        prog_prio_label = "URGENTE" if priorita_label == "MOLTO ALTA" else priorita_label
         prog_values = {
             "text_mm7nfz5s": commessa_code,
             "text_mm7nknmn": nome_progetto,
+            "color_mma3z3j1": {"label": prog_prio_label},
         }
         if data_consegna:
             prog_values["date_mm7navx4"] = {"date": data_consegna}
         if specifiche:
             prog_values["long_text_mm7ntbap"] = {"text": specifiche}
+        resp_raw = cols.get("person", {}).get("value")
+        if resp_raw:
+            try:
+                resp_parsed = json.loads(resp_raw) if isinstance(resp_raw, str) else resp_raw
+                pat = resp_parsed.get("personsAndTeams") if isinstance(resp_parsed, dict) else None
+                if pat:
+                    prog_values["multiple_person_mma3byag"] = {"personsAndTeams": pat}
+            except Exception:
+                pass
 
         if not existing_p:
             prog_values["color_mkrm1ccx"] = {"label": "Non Disegnato"}
@@ -672,6 +727,20 @@ def sync_department_progress_to_gp_new(board_id: str, dept_item_id: str, column_
         BOARD_FINITURE: "🎨 [FINITURE]",
         BOARD_PROGETTAZIONE_NEW: "📐 [PROGETTAZIONE NEW]",
     }[board_id]
+
+    # 0. Se in TAGLIO E FRESA o FINITURE viene aggiornata la timeline Giorni di Produzione (timerange_mkwqbb63),
+    #    calcola e aggiorna automaticamente Giorni Stimati (numeric_mky139bd) sulla stessa scheda reparto
+    if board_id in (BOARD_TAGLIO_FRESA, BOARD_FINITURE) and column_id == "timerange_mkwqbb63":
+        dept_days = _calc_production_days(cols.get("timerange_mkwqbb63", {}).get("value"))
+        if dept_days is not None:
+            curr_days = (cols.get("numeric_mky139bd", {}).get("text") or "").strip()
+            if curr_days != str(dept_days):
+                _mark_bot_dept_write(board_id, str(dept_item_id))
+                monday_query(
+                    f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {board_id}, item_id: {dept_item_id}, column_values: $val) {{ id }} }}",
+                    {"val": json.dumps({"numeric_mky139bd": str(dept_days)})},
+                )
+                logger.info("⏱️ [REPARTO %s] Giorni Stimati calcolati automaticamente per #%s: %s gg", board_id, dept_item_id, dept_days)
 
     # 1. Registra nota di avanzamento su GESTIONE PROGETTI NEW SOLO per vere colonne di stato
     #    (evita raffiche di commenti su colonne testuali/date/priorità sincronizzate da GP NEW)
