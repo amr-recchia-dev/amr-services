@@ -1,13 +1,12 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-theme="sera">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0A0E17">
+  <meta name="theme-color" content="#EFECE4">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="AMR Cockpit">
-  <title>AMR Cockpit Vocale • 8 Schede NEW Monday</title>
+  <meta name="apple-mobile-web-app-title" content="AMR OS">
+  <title>AMR OS • Dashboard Operativa & Comando Vocale</title>
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <link rel="apple-touch-icon" href="/static/favicon.png">
   <link rel="manifest" href="/cockpit-manifest.json">
@@ -15,689 +14,484 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #0A0E17;
-      --surface: #121826;
-      --surface-2: #182133;
-      --border: #232E43;
-      --border-hi: #334361;
+    /* ═══ 3 TEMI ZW OS V3 (DEFAULT: SERA CALDO) ═══ */
+    :root, html[data-theme="sera"] {
+      --bg: #EFECE4;
+      --sidebar: #F6F3EC;
+      --surface: #FAF8F4;
+      --surface-2: #F1EDE5;
+      --input-bg: #F4F1EA;
+      --border: #E2DCD0;
+      --border-hi: #CFC7B8;
+      --text: #1B2230;
+      --muted: #647084;
+      --blue: #2563EB;
+      --blue-hover: #1D4ED8;
+      --blue-soft: rgba(37, 99, 235, 0.10);
+      --amr-red: #DF3131;
+      --amr-red-soft: rgba(223, 49, 49, 0.11);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --amber: #D97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --shadow: 0 1px 2px rgba(27, 34, 48, 0.04);
+      --voice-btn-bg: #111827;
+      --voice-btn-fg: #FFFFFF;
+    }
+    html[data-theme="giorno"] {
+      --bg: #F5F7FA;
+      --sidebar: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-2: #F1F5F9;
+      --input-bg: #F8FAFC;
+      --border: #E2E8F0;
+      --border-hi: #CBD5E1;
+      --text: #0F172A;
+      --muted: #64748B;
+      --blue: #2563EB;
+      --blue-hover: #1D4ED8;
+      --blue-soft: rgba(37, 99, 235, 0.09);
+      --amr-red: #DC2626;
+      --amr-red-soft: rgba(220, 38, 38, 0.10);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.11);
+      --amber: #D97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --voice-btn-bg: #0F172A;
+      --voice-btn-fg: #FFFFFF;
+    }
+    html[data-theme="notte"] {
+      --bg: #0B101B;
+      --sidebar: #101726;
+      --surface: #141C2E;
+      --surface-2: #1B253B;
+      --input-bg: #0E1524;
+      --border: #232F46;
+      --border-hi: #344566;
       --text: #F1F5F9;
       --muted: #94A3B8;
-      --accent: #DF3131;
-      --accent-hover: #C62828;
+      --blue: #3B82F6;
+      --blue-hover: #2563EB;
+      --blue-soft: rgba(59, 130, 246, 0.18);
+      --amr-red: #EF4444;
+      --amr-red-soft: rgba(239, 68, 68, 0.18);
       --green: #10B981;
+      --green-soft: rgba(16, 185, 129, 0.16);
       --amber: #F59E0B;
-      --blue: #38BDF8;
-      --radius: 12px;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --voice-btn-bg: #2563EB;
+      --voice-btn-fg: #FFFFFF;
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      overflow-x: hidden;
-      min-height: 100dvh;
+      font-size: 13.5px; line-height: 1.48;
+      overflow-x: hidden; min-height: 100dvh;
     }
     h1, h2, h3, h4 { text-wrap: balance; hyphens: none; margin: 0; }
     p { text-wrap: pretty; margin: 0; }
     .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 
-    /* PIN GATE */
+    /* ═══ PIN LOGIN GATE ═══ */
     #pinGate {
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 50% 0%, rgba(223,49,49,0.12), transparent 55%), var(--bg);
+      min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: var(--bg);
     }
     .pin-card {
-      width: 100%;
-      max-width: 380px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px 24px;
+      width: 100%; max-width: 380px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.08);
     }
-    .pin-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .pin-logo {
-      background: #fff;
-      padding: 6px 8px;
-      border-radius: 8px;
-      height: 38px;
-      display: flex;
-      align-items: center;
-    }
+    .pin-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .pin-logo { background: #fff; border: 1px solid var(--border); padding: 6px 8px; border-radius: 9px; display: flex; align-items: center; }
     .pin-logo img { height: 24px; width: auto; display: block; }
-    .pin-dots {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin: 18px 0 20px;
-    }
-    .pin-dot {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      border: 2px solid var(--border-hi);
-      transition: all .15s ease;
-    }
-    .pin-dot.filled { background: var(--accent); border-color: var(--accent); transform: scale(1.08); }
-    .keypad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
+    .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 18px 0 20px; }
+    .pin-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--border-hi); transition: all .15s; }
+    .pin-dot.filled { background: var(--blue); border-color: var(--blue); transform: scale(1.08); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
     .key-btn {
-      height: 54px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 20px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background .12s, border-color .12s, transform .08s;
+      height: 52px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 19px; font-weight: 600; cursor: pointer;
     }
-    .key-btn:hover { border-color: var(--border-hi); background: #1E2940; }
-    .key-btn:active { transform: scale(0.97); }
-    .key-btn.muted { font-size: 14px; color: var(--muted); }
-    .key-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 14px; font-weight: 700; }
-    .key-btn.primary:hover { background: var(--accent-hover); }
-    .pin-error {
-      margin-top: 12px;
-      min-height: 20px;
-      font-size: 12.5px;
-      color: #FCA5A5;
-      text-align: center;
+    .key-btn:hover { border-color: var(--border-hi); }
+    .key-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-size: 14px; }
+    .key-btn.muted { font-size: 13.5px; color: var(--muted); }
+    .pin-error { margin-top: 12px; min-height: 18px; font-size: 12px; color: var(--amr-red); text-align: center; font-weight: 500; }
+
+    /* ═══ APP SHELL (ZW OS V3 LAYOUT) ═══ */
+    #appShell { display: none; min-height: 100dvh; width: 100%; }
+    .shell-grid { display: flex; min-height: 100dvh; width: 100%; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 248px; flex-shrink: 0; background: var(--sidebar);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      position: sticky; top: 0; height: 100dvh; z-index: 45;
+    }
+    .sb-head {
+      height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .sb-logo { background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px; display: flex; align-items: center; }
+    .sb-logo img { height: 18px; width: auto; display: block; }
+    .sb-brand { font-size: 13.5px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+    .sb-tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--blue-soft); color: var(--blue); }
+    .sb-scroll { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 16px; }
+    .sb-sec-lbl {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); padding: 0 10px; margin-bottom: 4px;
+    }
+    .sb-nav { display: flex; flex-direction: column; gap: 2px; }
+    .sb-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      min-height: 34px; padding: 6px 10px; border-radius: 8px; border: none;
+      background: transparent; color: var(--text); font-size: 12.5px; font-weight: 500;
+      cursor: pointer; text-align: left; transition: background .1s;
+    }
+    .sb-item:hover { background: var(--surface-2); }
+    .sb-item.active { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+    .sb-item .lbl { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-pill {
+      font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+      background: var(--blue); color: #fff; flex-shrink: 0;
+    }
+    .sb-proj-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 5px 10px 5px 16px; border-radius: 7px; border: none; background: transparent;
+      color: var(--muted); font-size: 12px; cursor: pointer; text-align: left;
+    }
+    .sb-proj-item:hover { background: var(--surface-2); color: var(--text); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-red { background: var(--amr-red); }
+    .sb-foot {
+      padding: 12px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted);
+      background: var(--surface);
     }
 
-    /* APP SHELL */
-    #appShell { display: none; min-height: 100dvh; flex-direction: column; }
+    /* MAIN CONTENT WRAPPER */
+    .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    /* TOPBAR */
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(10, 14, 23, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      height: 56px; padding: 0 22px; background: var(--sidebar);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; gap: 14px; position: sticky; top: 0; z-index: 35;
     }
-    .container {
-      width: 100%;
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 0 16px;
+    .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .btn-hamburger {
+      display: none; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer; font-size: 16px;
     }
-    .topbar-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      min-height: 60px;
-      padding: 8px 0;
+    .breadcrumb { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .breadcrumb strong { color: var(--text); font-weight: 600; }
+
+    /* GLOBAL SEARCH BAR WITH VOICE */
+    .tb-search {
+      flex: 1; max-width: 440px; position: relative; display: flex; align-items: center;
     }
-    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .brand-logo { background: #fff; padding: 5px 8px; border-radius: 8px; display: flex; align-items: center; flex-shrink: 0; }
-    .brand-logo img { height: 22px; width: auto; display: block; }
-    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
-    .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-    .pill-live {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      color: #6EE7B7;
-      border: 1px solid rgba(16, 185, 129, 0.3);
+    .tb-search input {
+      width: 100%; height: 36px; padding: 0 74px 0 34px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--input-bg); color: var(--text);
+      font-family: inherit; font-size: 12.5px; outline: none;
     }
-    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .user-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      font-size: 12px;
+    .tb-search input:focus { border-color: var(--blue); background: var(--surface); }
+    .tb-search-ic { position: absolute; left: 11px; color: var(--muted); pointer-events: none; font-size: 13px; }
+    .tb-search-mic {
+      position: absolute; right: 34px; width: 26px; height: 26px; border-radius: 6px; border: none;
+      background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .user-chip strong { color: #fff; font-weight: 600; }
-    .user-chip span { color: var(--muted); font-size: 11px; }
+    .tb-search-mic:hover { background: var(--surface-2); color: var(--text); }
+    .tb-search-mic.recording { background: var(--amr-red); color: #fff; animation: pulse 1s infinite alternate; }
+    .tb-kbd {
+      position: absolute; right: 8px; font-size: 10px; font-weight: 600; color: var(--muted);
+      padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface);
+      pointer-events: none;
+    }
+    .search-dropdown {
+      position: absolute; top: 42px; left: 0; right: 0; z-index: 60;
+      background: var(--surface); border: 1px solid var(--border-hi); border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.14); max-height: 320px; overflow-y: auto; display: none;
+    }
+    .sd-row {
+      padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .sd-row:hover { background: var(--surface-2); }
+
+    /* TOPBAR RIGHT CONTROLS */
+    .tb-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .theme-seg {
+      display: inline-flex; padding: 3px; border-radius: 9px;
+      background: var(--surface-2); border: 1px solid var(--border); gap: 2px;
+    }
+    .theme-btn {
+      border: none; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600;
+      padding: 4px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .theme-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background .12s, border-color .12s, transform .1s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-family: inherit; font-size: 12.5px;
+      font-weight: 600; cursor: pointer; text-decoration: none; transition: all .12s;
     }
-    .btn:hover { background: var(--surface-2); border-color: var(--border-hi); }
-    .btn:disabled { opacity: .45; cursor: not-allowed; }
-    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn-accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn-green { background: var(--green); border-color: var(--green); color: #042016; font-weight: 700; }
-    .btn-green:hover { background: #0EA472; }
+    .btn:hover { border-color: var(--border-hi); background: var(--surface-2); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-blue:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-voice-pill { background: var(--voice-btn-bg); border-color: var(--voice-btn-bg); color: var(--voice-btn-fg); }
+    .btn-voice-pill:hover { opacity: .92; }
+    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-red { background: var(--amr-red); border-color: var(--amr-red); color: #fff; }
+    .avatar-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: none;
+      background: var(--blue); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
 
-    /* BOARD SWITCHER BAR */
-    .board-bar {
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .board-tabs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 10px 0;
-      scrollbar-width: none;
-    }
-    .board-tabs::-webkit-scrollbar { display: none; }
-    .board-tab {
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all .12s;
-    }
-    .board-tab:hover { color: var(--text); background: var(--surface-2); }
-    .board-tab.active {
-      color: #fff;
-      background: var(--surface-2);
-      border-color: var(--accent);
-    }
-    .board-tab .num {
-      font-size: 10.5px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(148,163,184,0.14);
-      color: var(--muted);
-    }
-    .board-tab.active .num { background: rgba(223,49,49,0.22); color: #FCA5A5; }
+    /* PAGE CANVAS */
+    .page-body { padding: 22px 26px 40px; max-width: 1320px; width: 100%; margin: 0 auto; }
 
-    /* MAIN 7/5 OPERATE GRID */
-    .main-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      gap: 18px;
-      padding: 18px 0 32px;
-      align-items: start;
+    /* HERO ROW */
+    .hero-row {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
     }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .panel-hd {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(24, 33, 51, 0.55);
-    }
-    .panel-title { font-size: 13.5px; font-weight: 700; color: #fff; }
-    .panel-sub { font-size: 11.5px; color: var(--muted); }
+    .hero-title { font-size: 22px; font-weight: 800; letter-spacing: -.025em; color: var(--text); }
+    .hero-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    /* SEARCH & ITEMS TABLE */
-    .search-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
+    /* QUICK BAR ("+ Inserisci al volo") */
+    .quick-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      box-shadow: var(--shadow); margin-bottom: 18px;
     }
-    .search-bar-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .qb-lbl { font-size: 12px; font-weight: 700; color: var(--blue); white-space: nowrap; padding: 0 4px; }
+    .qb-input, .qb-select {
+      height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--input-bg); color: var(--text); font-family: inherit; font-size: 12.5px; outline: none;
     }
-    .search-input-box {
-      position: relative;
-      flex: 1;
-      display: flex;
-      align-items: center;
+    .qb-input { flex: 1; min-width: 180px; }
+    .qb-input:focus, .qb-select:focus { border-color: var(--blue); background: var(--surface); }
+
+    /* CARDS & GRIDS */
+    .grid-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; margin-bottom: 18px; align-items: start; }
+    .grid-bottom { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+      box-shadow: var(--shadow); overflow: hidden;
     }
-    .search-input-box .input {
-      padding-right: 36px;
+    .card-hd {
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
-    .search-clear-btn {
-      position: absolute;
-      right: 8px;
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
+    .card-title { font-size: 13.5px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .chip-count {
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--blue);
     }
-    .search-clear-btn:hover { background: var(--surface-2); color: #fff; }
-    .search-mic-btn {
-      min-width: 42px;
-      height: 40px;
-      padding: 0 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: all .14s;
+    .filter-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+    .fpill {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 7px; cursor: pointer;
     }
-    .search-mic-btn:hover { border-color: var(--accent); color: #fff; }
-    .search-mic-btn.recording {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      box-shadow: 0 0 0 6px rgba(223,49,49,0.22);
-      animation: recPulse 1s ease-in-out infinite alternate;
+    .fpill:hover { background: var(--surface-2); color: var(--text); }
+    .fpill.active { background: var(--blue); color: #fff; }
+
+    /* TASK ROW (ZW STYLE) */
+    .todo-list { max-height: 410px; overflow-y: auto; }
+    .todo-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center;
+      padding: 11px 16px; border-bottom: 1px solid var(--border); transition: background .1s;
     }
-    .search-status {
-      font-size: 11.5px;
-      color: var(--muted);
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+    .todo-row:last-child { border-bottom: none; }
+    .todo-row:hover { background: var(--surface-2); }
+    .todo-main { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+    .todo-check {
+      width: 17px; height: 17px; margin-top: 2px; border-radius: 50%;
+      border: 1.5px solid var(--border-hi); background: transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: transparent; font-size: 11px;
     }
-    .cross-hits {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+    .todo-check:hover { border-color: var(--green); color: var(--green); }
+    .todo-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .todo-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .todo-ctrls { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .inline-sel {
+      height: 28px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 11.5px; font-weight: 600; max-width: 112px;
     }
-    .input {
-      width: 100%;
-      min-height: 40px;
-      padding: 0 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13.5px;
-      outline: none;
+    .btn-xs {
+      height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 11.5px; font-weight: 600; cursor: pointer;
     }
-    .input:focus { border-color: var(--border-hi); }
-    .items-list { max-height: calc(100dvh - 280px); overflow-y: auto; }
-    .item-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 10px;
-      padding: 12px 16px;
-      border-bottom: 1px solid rgba(35, 46, 67, 0.65);
-      cursor: pointer;
-      transition: background .1s;
+    .btn-xs:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* DEADLINES ("Agenda & Consegne" ZW STYLE) */
+    .dl-list { max-height: 410px; overflow-y: auto; padding: 6px 0; }
+    .dl-row {
+      display: flex; align-items: center; gap: 12px; padding: 9px 16px;
+      cursor: pointer; transition: background .1s; border-bottom: 1px solid rgba(0,0,0,0.03);
     }
-    .item-row:hover { background: rgba(255,255,255,0.03); }
-    .item-row.selected { background: rgba(223, 49, 49, 0.11); border-left: 3px solid var(--accent); padding-left: 13px; }
-    .item-name { font-size: 13.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .item-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+    .dl-row:hover { background: var(--surface-2); }
+    .dl-badge {
+      min-width: 62px; text-align: center; padding: 4px 8px; border-radius: 7px;
+      font-size: 11px; font-weight: 800; letter-spacing: .02em;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .dl-badge.today { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .dl-badge.overdue { background: var(--amr-red); color: #fff; border-color: var(--amr-red); }
+    .dl-badge.soon { background: var(--amber-soft); color: var(--amber); border-color: rgba(217,119,6,0.3); }
+
+    /* SPLIT-PANE BOTTOM (ATTENZIONE & DETTAGLIO LIVE) */
+    .att-list { max-height: 430px; overflow-y: auto; }
+    .att-item {
+      padding: 13px 16px; border-bottom: 1px solid var(--border); cursor: pointer;
+      border-left: 3px solid transparent; transition: background .1s;
+    }
+    .att-item:hover { background: var(--surface-2); }
+    .att-item.active { background: var(--blue-soft); border-left-color: var(--blue); }
+    .tag-pill {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px;
+      font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+      background: var(--surface-2); color: var(--muted);
+    }
+    .tag-red { background: var(--amr-red-soft); color: var(--amr-red); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); }
+    .tag-green { background: var(--green-soft); color: var(--green); }
+    .tag-blue { background: var(--blue-soft); color: var(--blue); }
+    .mini-av {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+
+    /* BADGES */
     .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: #CBD5E1;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 600; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
     }
-    .badge-ok { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.35); color: #6EE7B7; }
-    .badge-warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35); color: #FCD34D; }
-    .badge-err { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.35); color: #FCA5A5; }
+    .badge-ok { background: var(--green-soft); border-color: rgba(5,150,105,0.28); color: var(--green); }
+    .badge-warn { background: var(--amber-soft); border-color: rgba(217,119,6,0.28); color: var(--amber); }
+    .badge-err { background: var(--amr-red-soft); border-color: rgba(223,49,49,0.3); color: var(--amr-red); }
 
-    /* ITEM SUMMARY SLIDE-OVER DRAWER (360°) */
+    /* TEAM GRID & BOARDS TABLE */
+    .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; padding: 14px 16px; }
+    .member-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; text-align: left; cursor: pointer; transition: all .12s;
+    }
+    .member-card:hover { border-color: var(--blue); }
+    .chip-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pick-chip {
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pick-chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .b-table { width: 100%; border-collapse: collapse; }
+    .b-table th {
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+      color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+    }
+    .b-table td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .b-table tr { cursor: pointer; }
+    .b-table tbody tr:hover { background: var(--surface-2); }
+
+    /* SLIDE-OVER DRAWERS (360° & VOICE COMMANDER) */
     .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: rgba(5, 8, 15, 0.72);
-      backdrop-filter: blur(4px);
-      display: none;
-      justify-content: flex-end;
+      position: fixed; inset: 0; z-index: 80; background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px); display: none; justify-content: flex-end;
     }
     .drawer-backdrop.open { display: flex; }
     .drawer-panel {
-      width: 100%;
-      max-width: 680px;
-      height: 100dvh;
-      background: var(--bg);
-      border-left: 1px solid var(--border-hi);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: -16px 0 48px rgba(0, 0, 0, 0.55);
+      width: 100%; max-width: 640px; height: 100dvh; background: var(--bg);
+      border-left: 1px solid var(--border-hi); display: flex; flex-direction: column;
+      box-shadow: -12px 0 40px rgba(0,0,0,0.18);
     }
     .drawer-hd {
-      padding: 16px 20px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      flex-shrink: 0;
+      padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
     }
-    .drawer-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 18px 20px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 16px; }
     .drawer-ft {
       padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      display: flex;
-      gap: 10px;
-      flex-shrink: 0;
+      background: var(--surface); border-top: 1px solid var(--border); display: flex; gap: 8px;
     }
-    .drawer-sec-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .05em;
-      color: var(--muted);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .cross-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 8px;
-    }
-    .cross-card {
-      padding: 9px 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color .12s, background .12s;
-    }
-    .cross-card:hover { border-color: var(--border-hi); background: var(--surface-2); }
-    .cross-card.current { border-color: var(--accent); background: rgba(223,49,49,0.1); }
-    .cross-card .cb-name { font-size: 11px; font-weight: 700; color: #fff; }
-    .cross-card .cb-st { margin-top: 4px; }
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-      gap: 8px;
-    }
-    .col-kv {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 11px;
-    }
-    .col-k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-    .col-v { font-size: 13px; color: #fff; font-weight: 600; margin-top: 3px; word-break: break-word; }
-    .col-v.empty { color: #475569; font-weight: 400; font-style: italic; }
-    .col-v a { color: #38BDF8; text-decoration: none; }
-    .col-v a:hover { text-decoration: underline; }
-    .asset-list { display: flex; flex-direction: column; gap: 6px; }
-    .asset-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 12px;
-      border-radius: 9px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      text-decoration: none;
-      color: var(--text);
-      font-size: 12.5px;
-    }
-    .asset-row:hover { border-color: var(--border-hi); background: var(--surface-2); }
-    .upd-list { display: flex; flex-direction: column; gap: 8px; }
-    .upd-card {
-      padding: 10px 12px;
-      border-radius: 9px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      color: #E2E8F0;
-      white-space: pre-line;
-    }
-    .upd-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+    .kv-box { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    .kv-k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+    .kv-v { font-size: 12.5px; color: var(--text); font-weight: 600; margin-top: 2px; word-break: break-word; }
+    .kv-v a { color: var(--blue); text-decoration: none; }
 
-    /* VOICE COCKPIT PANEL (RIGHT) */
-    .voice-sticky { position: sticky; top: 126px; display: flex; flex-direction: column; gap: 14px; }
-    .voice-body { padding: 18px 16px; }
-    .focus-chip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 9px;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      font-size: 12px;
-      color: #BAE6FD;
-      margin-bottom: 16px;
-    }
-    .focus-chip.global {
-      background: rgba(148, 163, 184, 0.08);
-      border-color: var(--border);
-      color: var(--muted);
-    }
-    .mic-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px 0 16px;
-    }
+    /* VOICE MIC STAGE */
     .mic-btn {
-      width: 96px;
-      height: 96px;
-      border-radius: 50%;
-      border: 3px solid rgba(255,255,255,0.14);
-      background: var(--accent);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 10px 28px rgba(223, 49, 49, 0.35);
-      transition: transform .15s, background .15s, box-shadow .2s;
+      width: 86px; height: 86px; border-radius: 50%; border: none;
+      background: var(--amr-red); color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 26px rgba(223,49,49,0.32); transition: transform .15s;
     }
-    .mic-btn:hover { background: var(--accent-hover); transform: translateY(-2px); }
-    .mic-btn.recording {
-      background: #EF4444;
-      box-shadow: 0 0 0 14px rgba(239, 68, 68, 0.22), 0 0 36px rgba(239, 68, 68, 0.65);
-      animation: recPulse 1.1s ease-in-out infinite alternate;
-    }
-    @keyframes recPulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.06); }
-    }
-    .mic-status { margin-top: 12px; font-size: 13px; font-weight: 600; color: #fff; text-align: center; }
-    .mic-hint { margin-top: 4px; font-size: 11.5px; color: var(--muted); text-align: center; }
+    .mic-btn.recording { animation: pulse 1s infinite alternate; box-shadow: 0 0 0 14px rgba(223,49,49,0.2); }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+    .diff-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 10px 0; }
+    .diff-table th { text-align: left; font-size: 10.5px; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--border); }
+    .diff-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); }
 
-    .text-cmd-row { display: flex; gap: 8px; margin-top: 12px; }
-    .examples-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .ex-chip {
-      font-size: 11.5px;
-      padding: 5px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: #CBD5E1;
-      cursor: pointer;
-      transition: border-color .12s, color .12s;
+    /* TIME LOG MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 95; background: rgba(15,23,42,0.52);
+      backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 16px;
     }
-    .ex-chip:hover { border-color: var(--accent); color: #fff; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border-hi);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .quick-mins { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .qmin-btn {
+      height: 38px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .qmin-btn:hover { border-color: var(--blue); color: var(--blue); }
 
-    /* PREVIEW / RESULT CARD */
-    #resultZone { display: none; }
-    .preview-card {
-      background: var(--surface);
-      border: 1px solid var(--border-hi);
-      border-radius: var(--radius);
-      padding: 16px;
+    /* RESPONSIVE MOBILE */
+    @media (max-width: 1024px) {
+      .grid-top, .grid-bottom { grid-template-columns: 1fr; }
+      .page-body { padding: 16px 14px 36px; }
+      .theme-seg { display: none; }
     }
-    .transcript-box {
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      color: #E2E8F0;
-      margin-bottom: 12px;
-    }
-    .transcript-ar {
-      direction: rtl;
-      text-align: right;
-      font-size: 13.5px;
-      color: #BAE6FD;
-      margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border);
-    }
-    .diff-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 10px 0 12px;
-      font-size: 12.5px;
-    }
-    .diff-table th {
-      text-align: left;
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-      color: var(--muted);
-      padding: 6px 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    .diff-table td {
-      padding: 8px;
-      border-bottom: 1px solid rgba(35,46,67,0.6);
-      vertical-align: middle;
-    }
-    .diff-before { color: var(--muted); text-decoration: line-through; }
-    .diff-after { color: #6EE7B7; font-weight: 700; }
-    .confirm-bar {
-      display: flex;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .confirm-bar .btn { flex: 1; min-height: 44px; font-size: 13.5px; }
-
-    /* HISTORY */
-    .hist-item {
-      padding: 10px 14px;
-      border-bottom: 1px solid rgba(35,46,67,0.6);
-      font-size: 12px;
-    }
-    .hist-item:last-child { border-bottom: none; }
-
-    /* MOBILE NAV */
-    .mobile-nav { display: none; }
-
-    @media (max-width: 960px) {
-      .main-grid { grid-template-columns: 1fr; padding: 12px 0 86px; }
-      .voice-sticky { position: static; }
-      .user-chip span { display: none; }
-      .items-list { max-height: calc(100dvh - 300px); }
-      .mobile-nav {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 50;
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        background: rgba(18, 24, 38, 0.96);
-        backdrop-filter: blur(10px);
-        border-top: 1px solid var(--border);
-        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-        gap: 6px;
+    @media (max-width: 820px) {
+      .sidebar {
+        position: fixed; left: -260px; top: 0; bottom: 0; transition: left .2s ease;
+        box-shadow: 8px 0 32px rgba(0,0,0,0.2);
       }
-      .mnav-btn {
-        min-height: 44px;
-        border-radius: 9px;
-        border: 1px solid transparent;
-        background: transparent;
-        color: var(--muted);
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .mnav-btn.active { background: var(--surface-2); border-color: var(--accent); color: #fff; }
-      body[data-mtab="voice"] #leftCol { display: none; }
-      body[data-mtab="boards"] #rightCol { display: none; }
-      body[data-mtab="history"] #leftCol,
-      body[data-mtab="history"] #voiceCard,
-      body[data-mtab="history"] #resultZone { display: none !important; }
+      .sidebar.open { left: 0; }
+      .btn-hamburger { display: inline-flex; align-items: center; justify-content: center; }
+      .topbar { padding: 0 12px; gap: 8px; }
+      .tb-kbd { display: none; }
     }
   </style>
 </head>
-<body data-mtab="voice">
+<body>
 
   <!-- ═══ PIN LOGIN GATE ═══ -->
   <section id="pinGate">
     <div class="pin-card">
       <div class="pin-brand">
-        <div class="pin-logo"><img src="/static/logo.png" alt="AMR Recchia"></div>
+        <div class="pin-logo"><img src="/static/logo.png" alt="AMR"></div>
         <div>
-          <h1 style="font-size:17px;font-weight:800;color:#fff;">AMR Cockpit Vocale</h1>
-          <p style="font-size:12px;color:var(--muted);">8 Schede NEW Monday • 🇮🇹 IT / 🇸🇦 AR</p>
+          <h1 style="font-size:17px;font-weight:800;">AMR OS • Produzione</h1>
+          <p style="font-size:12px;color:var(--muted);">Dashboard Monday NEW • 🇮🇹 IT / 🇸🇦 AR</p>
         </div>
       </div>
-      <p style="font-size:12.5px;color:var(--muted);text-align:center;">Inserisci il tuo PIN aziendale personale per accedere alle schede autorizzate.</p>
+      <p style="font-size:12.5px;color:var(--muted);text-align:center;">Inserisci il tuo PIN personale aziendale.</p>
       <div class="pin-dots" id="pinDots">
         <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
       </div>
@@ -719,147 +513,359 @@
     </div>
   </section>
 
-  <!-- ═══ MAIN COCKPIT SHELL ═══ -->
+  <!-- ═══ MAIN AMR OS SHELL ═══ -->
   <div id="appShell">
-    <header class="topbar">
-      <div class="container topbar-inner">
-        <div class="brand-left">
-          <div class="brand-logo"><img src="/static/logo.png" alt="AMR"></div>
+    <div class="shell-grid">
+      <!-- SIDEBAR -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sb-head">
+          <div class="sb-logo"><img src="/static/logo.png" alt="AMR"></div>
+          <span class="sb-brand">AMR RECCHIA</span>
+          <span class="sb-tag">OS</span>
+        </div>
+        <div class="sb-scroll">
           <div>
-            <div class="brand-title">AMR Cockpit Vocale</div>
-            <div class="brand-sub">
-              <span class="pill-live">● Solo Schede NEW</span>
-              <span>Anteprima 1-Tap</span>
+            <div class="sb-sec-lbl">Oggi</div>
+            <div class="sb-nav">
+              <button class="sb-item active" data-nav="today">
+                <span class="lbl">📥 Oggi & Compiti</span>
+                <span class="sb-pill" id="sbOpenPill">0</span>
+              </button>
+              <button class="sb-item" id="sbNavTeam" data-nav="team" style="display:none;">
+                <span class="lbl">👥 Organizza Squadra</span>
+              </button>
+              <button class="sb-item" data-nav="hours">
+                <span class="lbl">⏱️ Registro Ore Commesse</span>
+              </button>
             </div>
           </div>
-        </div>
-        <div class="topbar-right">
-          <div class="user-chip" id="userChip">
-            <strong id="uName">—</strong>
-            <span id="uRole"></span>
-          </div>
-          <button class="btn" id="btnRefresh" title="Aggiorna da Monday">↻</button>
-          <button class="btn" id="btnLogout" title="Esci">Esci</button>
-        </div>
-      </div>
-    </header>
 
-    <nav class="board-bar">
-      <div class="container">
-        <div class="board-tabs" id="boardTabs"></div>
-      </div>
-    </nav>
-
-    <main class="container main-grid">
-      <!-- LEFT: BOARDS & ITEMS INSPECTOR -->
-      <section id="leftCol" class="panel">
-        <div class="panel-hd">
           <div>
-            <div class="panel-title" id="activeBoardTitle">Scheda Monday</div>
-            <div class="panel-sub" id="activeBoardSub">Caricamento commesse...</div>
+            <div class="sb-sec-lbl">Commesse Attive</div>
+            <div id="sbProjectsTree"></div>
           </div>
-          <a id="activeBoardLink" href="#" target="_blank" class="btn">Apri Monday ↗</a>
+
+          <div>
+            <div class="sb-sec-lbl">Schede Monday NEW</div>
+            <div class="sb-nav" id="sbBoardsNav"></div>
+          </div>
         </div>
-        <div class="search-row">
-          <div class="search-bar-wrap">
-            <div class="search-input-box">
-              <input id="searchInput" class="input" type="search" placeholder="Cerca cliente, commessa, stato o usa il microfono...">
-              <button id="btnSearchClear" class="search-clear-btn" title="Pulisci ricerca" aria-label="Pulisci ricerca">✕</button>
+        <div class="sb-foot">
+          <div style="display:flex;align-items:center;gap:6px;font-weight:700;color:var(--green);">
+            <span class="dot dot-green"></span> AMR OS • Solo Schede NEW
+          </div>
+          <div id="sbUserFoot" style="margin-top:3px;">—</div>
+        </div>
+      </aside>
+
+      <!-- MAIN RIGHT -->
+      <div class="main-wrap">
+        <header class="topbar">
+          <div class="tb-left">
+            <button class="btn-hamburger" id="btnMobileMenu">☰</button>
+            <div class="breadcrumb" id="breadcrumb">Oggi &nbsp;›&nbsp; <strong>La Mia Giornata</strong></div>
+          </div>
+
+          <div class="tb-search">
+            <span class="tb-search-ic">🔍</span>
+            <input id="globalSearch" type="search" placeholder="Cerca commessa, cliente, stato o usa il microfono...">
+            <button id="btnGlobalSearchMic" class="tb-search-mic" title="Cerca a voce (IT / AR)">🎙️</button>
+            <span class="tb-kbd">⌘K</span>
+            <div id="searchDropdown" class="search-dropdown"></div>
+          </div>
+
+          <div class="tb-right">
+            <div class="theme-seg">
+              <button class="theme-btn" data-theme-set="giorno">☀ Giorno</button>
+              <button class="theme-btn active" data-theme-set="sera">🌇 Sera</button>
+              <button class="theme-btn" data-theme-set="notte">☾ Notte</button>
             </div>
-            <button id="btnSearchMic" class="search-mic-btn" title="Ricerca vocale (IT / AR)" aria-label="Avvia ricerca vocale">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <button class="btn" id="btnRefreshAll" title="Aggiorna da Monday">↻</button>
+            <button class="btn btn-voice-pill" id="btnOpenVoice">🎙️ Voce</button>
+            <button class="avatar-btn" id="btnUserAvatar" title="Profilo / Esci">--</button>
+          </div>
+        </header>
+
+        <main class="page-body">
+          <!-- ═══ VIEW 1: OGGI (ZW OS V3 STYLE) ═══ -->
+          <div id="viewToday">
+            <div class="hero-row">
+              <div>
+                <h1 class="hero-title" id="heroTitle">Oggi — La Mia Giornata & Produzione AMR</h1>
+                <p class="hero-sub" id="heroSub">I tuoi compiti operativi, le scadenze di consegna e i tempi di lavoro sincronizzati in tempo reale con Monday.</p>
+              </div>
+              <div class="hero-actions">
+                <button class="btn" id="btnHeroLogTime">+ Registra Tempo</button>
+                <button class="btn btn-blue" id="btnHeroVoice">🎙️ Detta comando vocale</button>
+              </div>
+            </div>
+
+            <!-- QUICK BAR "+ Inserisci al volo" -->
+            <div class="quick-bar" id="quickBar">
+              <span class="qb-lbl" id="qbLabel">+ Inserisci al volo</span>
+              <input id="qbInput" class="qb-input" type="text" placeholder="Istruzione o nota operativa...">
+              <select id="qbItemSel" class="qb-select" style="max-width:240px;"></select>
+              <select id="qbTargetSel" class="qb-select" style="max-width:170px;"></select>
+              <button id="qbSubmitBtn" class="btn btn-blue">Assegna & Smista</button>
+            </div>
+
+            <!-- TOP 7/5 GRID: COSA DEVO FARE OGGI + CONSEGNE & SCADENZE -->
+            <div class="grid-top">
+              <section class="card">
+                <div class="card-hd">
+                  <div class="card-title">
+                    <span>✓ Cosa devo fare oggi</span>
+                    <span class="chip-count" id="todoCountChip">0 aperti</span>
+                  </div>
+                  <div class="filter-pills" id="todoPersonFilters"></div>
+                </div>
+                <div class="todo-list" id="todoList">
+                  <div style="padding:24px;text-align:center;color:var(--muted);">Caricamento attività da Monday...</div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-hd">
+                  <div class="card-title">📅 Consegne & Scadenze</div>
+                  <button class="btn-xs" id="btnGoLogistica">Logistica →</button>
+                </div>
+                <div class="dl-list" id="deadlinesList">
+                  <div style="padding:24px;text-align:center;color:var(--muted);">Caricamento scadenze...</div>
+                </div>
+              </section>
+            </div>
+
+            <!-- BOTTOM 5/7 SPLIT PANE: ATTENZIONE & DETTAGLIO LIVE -->
+            <div class="grid-bottom">
+              <section class="card">
+                <div class="card-hd">
+                  <div class="card-title" id="attListTitle">COMMESSE IN ATTENZIONE</div>
+                  <div class="filter-pills">
+                    <button class="fpill active" data-att="all">Tutte</button>
+                    <button class="fpill" data-att="blocked">Bloccate/CQ</button>
+                    <button class="fpill" data-att="unassigned">Da assegnare</button>
+                  </div>
+                </div>
+                <div class="att-list" id="attList"></div>
+              </section>
+
+              <section class="card" id="attDetailCard">
+                <div style="padding:36px 20px;text-align:center;color:var(--muted);">Seleziona una commessa a sinistra per vedere il dettaglio operativo live.</div>
+              </section>
+            </div>
+          </div>
+
+          <!-- ═══ VIEW 2: ORGANIZZA SQUADRA (MAURIZIO, GARY, MASSIMO, ALESSANDRO, RICCARDO) ═══ -->
+          <div id="viewTeam" style="display:none;">
+            <div class="hero-row">
+              <div>
+                <h1 class="hero-title">Organizza Squadra & Carichi Produzione</h1>
+                <p class="hero-sub">Assegna commesse, fasi e istruzioni operative a Giovanni, Mauro, Momo, Jamal, Francesca, Antonio e 3D Team.</p>
+              </div>
+              <button class="btn btn-blue" id="btnTeamVoice">🎙️ Assegna a voce</button>
+            </div>
+
+            <section class="card" style="margin-bottom:16px;">
+              <div class="card-hd"><div class="card-title">+ Nuova Assegnazione Operativa su Monday</div></div>
+              <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                  <select id="tAsgBoard" class="qb-select"></select>
+                  <select id="tAsgItem" class="qb-select"></select>
+                  <select id="tAsgPhase" class="qb-select"></select>
+                </div>
+                <div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">Seleziona uno o più operatori:</div>
+                  <div id="tAsgMembers" class="chip-picker"></div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <input id="tAsgInstr" class="qb-input" placeholder="Istruzioni operative (es. tagliare 2 blocchi EPS 30, attenzione spigoli)...">
+                  <select id="tAsgPrio" class="qb-select">
+                    <option value="">Priorità attuale</option>
+                    <option value="ALTA">Priorità ALTA</option>
+                    <option value="URGENTE">Priorità URGENTE</option>
+                    <option value="MEDIA">Priorità MEDIA</option>
+                    <option value="BASSA">Priorità BASSA</option>
+                  </select>
+                  <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;">
+                    <input type="checkbox" id="tAsgStart"> Avvia subito
+                  </label>
+                  <button id="btnTeamAssignSubmit" class="btn btn-blue">✓ Assegna su Monday</button>
+                </div>
+                <div id="tAsgFeedback" style="font-size:12px;min-height:16px;color:var(--green);font-weight:600;"></div>
+              </div>
+            </section>
+
+            <section class="card" style="margin-bottom:16px;">
+              <div class="card-hd"><div class="card-title">Carico Lavoro per Operatore</div></div>
+              <div id="teamMembersGrid" class="team-grid"></div>
+              <div id="teamMemberDetail" style="display:none;border-top:1px solid var(--border);"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-hd"><div class="card-title">Commesse Aperte Senza Operatore Assegnato</div></div>
+              <div id="teamUnassignedList"></div>
+            </section>
+          </div>
+
+          <!-- ═══ VIEW 3: SINGOLA SCHEDA MONDAY NEW ═══ -->
+          <div id="viewBoard" style="display:none;">
+            <div class="hero-row">
+              <div>
+                <h1 class="hero-title" id="vbTitle">Scheda Monday</h1>
+                <p class="hero-sub" id="vbSub">Caricamento...</p>
+              </div>
+              <div class="hero-actions">
+                <a id="vbMondayLink" href="#" target="_blank" class="btn">Apri su Monday ↗</a>
+                <button class="btn btn-blue" id="vbVoiceBtn">🎙️ Modifica a voce</button>
+              </div>
+            </div>
+            <section class="card">
+              <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;">
+                <input id="vbSearch" class="qb-input" type="search" placeholder="Filtra commessa, codice, stato o usa il microfono...">
+                <button id="vbSearchMic" class="btn">🎙️ Cerca a voce</button>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="b-table">
+                  <thead>
+                    <tr><th>Commessa</th><th>Codice</th><th>Gruppo</th><th>Stato</th><th>Consegna</th><th>Azioni</th></tr>
+                  </thead>
+                  <tbody id="vbTbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ═══ VIEW 4: REGISTRO ORE COMMESSE ═══ -->
+          <div id="viewHours" style="display:none;">
+            <div class="hero-row">
+              <div>
+                <h1 class="hero-title">Registro Tempi & Ore Lavorate</h1>
+                <p class="hero-sub">Tutte le ore registrate dai dipendenti sulle commesse attive (con rollup automatico su Gestione Progetti NEW).</p>
+              </div>
+              <button class="btn btn-blue" id="btnHoursNew">+ Registra Tempo</button>
+            </div>
+            <section class="card">
+              <div style="overflow-x:auto;">
+                <table class="b-table">
+                  <thead>
+                    <tr><th>Commessa</th><th>Reparto</th><th>Assegnati</th><th>Tempo Registrato</th><th>Stato</th><th>Azione</th></tr>
+                  </thead>
+                  <tbody id="hoursTbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- ═══ SLIDE-OVER 1: RIEPILOGO COMMESSA 360° ═══ -->
+    <div id="summaryDrawer" class="drawer-backdrop">
+      <div class="drawer-panel">
+        <div class="drawer-hd">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="drBoard" class="badge">SCHEDA</span>
+              <span id="drCommessa" class="mono" style="font-size:11.5px;color:var(--muted);"></span>
+              <span id="drStatus" class="badge"></span>
+            </div>
+            <h2 id="drTitle" style="font-size:17px;font-weight:800;margin-top:5px;">—</h2>
+            <div id="drSub" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <button id="btnCloseSummary" class="btn" style="padding:0 10px;">✕</button>
+        </div>
+        <div id="drBody" class="drawer-body"></div>
+        <div class="drawer-ft">
+          <a id="drMondayUrl" href="#" target="_blank" class="btn">Monday ↗</a>
+          <button id="btnDrTime" class="btn">⏱️ Registra Tempo</button>
+          <button id="btnDrVoice" class="btn btn-blue" style="flex:1;">🎙️ Modifica con voce</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SLIDE-OVER 2: COMANDO VOCALE UNIVERSALE (195 COLONNE, IT+AR, 1-TAP) ═══ -->
+    <div id="voiceDrawer" class="drawer-backdrop">
+      <div class="drawer-panel" style="max-width:540px;">
+        <div class="drawer-hd">
+          <div>
+            <h2 style="font-size:16px;font-weight:800;">🎙️ Comando Vocale Universale AMR</h2>
+            <p style="font-size:12px;color:var(--muted);margin-top:2px;">Modifica qualsiasi colonna • Crea commesse • Registra ore • Domande • 🇮🇹 IT / 🇸🇦 AR</p>
+          </div>
+          <button id="btnCloseVoice" class="btn" style="padding:0 10px;">✕</button>
+        </div>
+        <div class="drawer-body">
+          <div id="vFocusChip" style="padding:9px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border);font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span id="vFocusLbl">Modalità Globale: parla di qualsiasi commessa sulle tue schede NEW</span>
+            <button id="btnClearVFocus" class="btn-xs" style="display:none;">Rimuovi</button>
+          </div>
+
+          <div style="display:flex;flex-direction:column;align-items:center;padding:12px 0;">
+            <button id="vMicBtn" class="mic-btn" aria-label="Microfono">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
                 <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
                 <line x1="12" x2="12" y1="19" y2="22"/>
               </svg>
-              <span id="searchMicLabel">Voce</span>
             </button>
+            <div id="vMicStatus" style="margin-top:10px;font-size:13px;font-weight:700;">Tocca per parlare</div>
+            <div style="font-size:11.5px;color:var(--muted);text-align:center;margin-top:3px;">Es. "Assegna il pantografo di Piazzetta a Giovanni" • "Ho lavorato 2 ore su Finiture" • "Cosa parte questa settimana?"</div>
           </div>
-          <div id="searchStatus" class="search-status">
-            <span id="searchStatusText"></span>
-            <div id="searchCrossHits" class="cross-hits"></div>
+
+          <div style="display:flex;gap:8px;">
+            <input id="vTextInput" class="qb-input" placeholder="Oppure scrivi qui il comando o la domanda...">
+            <button id="btnVSendText" class="btn btn-blue">Analizza</button>
           </div>
-        </div>
-        <div class="items-list" id="itemsList"></div>
-      </section>
 
-      <!-- RIGHT: UNIVERSAL VOICE COMMAND PANEL -->
-      <section id="rightCol" class="voice-sticky">
-        <div id="voiceCard" class="panel">
-          <div class="panel-hd">
-            <div>
-              <div class="panel-title">Comando Vocale Universale</div>
-              <div class="panel-sub">Modifica qualsiasi colonna • Crea commesse • Fai domande • 🇮🇹 IT / 🇸🇦 AR</div>
-            </div>
-          </div>
-          <div class="voice-body">
-            <div class="focus-chip global" id="focusChip">
-              <span id="focusLabel">Modalità Globale: parla di qualsiasi commessa sulle tue schede NEW</span>
-              <button id="btnClearFocus" class="btn" style="display:none;min-height:26px;padding:0 8px;font-size:11px;">Rimuovi focus</button>
-            </div>
+          <div id="vResultZone" style="display:none;"></div>
 
-            <div class="mic-stage">
-              <button class="mic-btn" id="micBtn" aria-label="Avvia o ferma registrazione vocale">
-                <svg id="micSvg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                  <line x1="12" x2="12" y1="19" y2="22"/>
-                </svg>
-              </button>
-              <div class="mic-status" id="micStatus">Tocca per parlare</div>
-              <div class="mic-hint" id="micHint">Es. "Su Gestione Progetti NEW per Piazzetta metti priorità alta e consegna 28 dicembre"</div>
-            </div>
-
-            <div class="text-cmd-row">
-              <input id="textCmdInput" class="input" type="text" placeholder="Oppure scrivi qui il comando o la domanda...">
-              <button id="btnSendText" class="btn btn-accent" style="min-height:40px;padding:0 16px;">Analizza</button>
-            </div>
-            <div class="examples-row" id="examplesRow"></div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title">Cronologia Sessione</div><span id="vHistCnt" style="font-size:11.5px;color:var(--muted);">0</span></div>
+            <div id="vHistList" style="padding:8px 14px;font-size:12px;color:var(--muted);">Nessuna operazione eseguita.</div>
           </div>
         </div>
+      </div>
+    </div>
 
-        <!-- PREVIEW / QUERY RESULT -->
-        <div id="resultZone"></div>
-
-        <!-- SESSION HISTORY -->
-        <div class="panel" id="historyCard">
-          <div class="panel-hd">
-            <div class="panel-title">Cronologia Operazioni</div>
-            <span class="panel-sub" id="histCount">0 confermate</span>
+    <!-- ═══ MODAL: REGISTRA TEMPO DI LAVORO ═══ -->
+    <div id="timeModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <h3 style="font-size:15px;font-weight:800;">⏱️ Registra Tempo di Lavoro</h3>
+            <div id="tmSub" style="font-size:12px;color:var(--muted);margin-top:2px;">Seleziona commessa e durata</div>
           </div>
-          <div id="historyList" style="max-height:220px;overflow-y:auto;">
-            <div class="hist-item" style="color:var(--muted);">Nessuna operazione eseguita in questa sessione.</div>
+          <button id="btnCloseTM" class="btn-xs">✕</button>
+        </div>
+        <div id="tmItemPickerWrap" style="display:none;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Commessa</div>
+          <select id="tmItemSel" class="qb-select" style="width:100%;"></select>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Fase lavorata</div>
+          <select id="tmPhaseSel" class="qb-select" style="width:100%;"></select>
+        </div>
+        <div class="quick-mins">
+          <button class="qmin-btn" data-addm="15">+15m</button>
+          <button class="qmin-btn" data-addm="30">+30m</button>
+          <button class="qmin-btn" data-addm="60">+1h</button>
+          <button class="qmin-btn" data-addm="120">+2h</button>
+          <button class="qmin-btn" data-addm="240">+4h</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">Ore</div>
+            <input id="tmHours" class="qb-input mono" style="width:100%;" type="number" min="0" max="16" value="0">
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">Minuti</div>
+            <input id="tmMins" class="qb-input mono" style="width:100%;" type="number" min="0" max="59" step="5" value="30">
           </div>
         </div>
-      </section>
-    </main>
-
-    <!-- MOBILE BOTTOM TAB BAR -->
-    <nav class="mobile-nav">
-      <button class="mnav-btn active" data-mtab="voice">🎙️ Vocale</button>
-      <button class="mnav-btn" data-mtab="boards">📋 Schede</button>
-      <button class="mnav-btn" data-mtab="history">🕒 Storico</button>
-    </nav>
-
-    <!-- 360° COMMESSA SUMMARY SLIDE-OVER DRAWER -->
-    <div id="summaryDrawer" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
-      <div class="drawer-panel">
-        <div class="drawer-hd">
-          <div style="min-width:0;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span id="drawerBoardBadge" class="badge">SCHEDA</span>
-              <span id="drawerCommessa" class="mono" style="font-size:12px;color:#CBD5E1;"></span>
-              <span id="drawerStatusBadge" class="badge"></span>
-            </div>
-            <h2 id="drawerTitle" style="font-size:17px;font-weight:800;color:#fff;margin-top:6px;">Caricamento commessa...</h2>
-            <div id="drawerSub" style="font-size:12px;color:var(--muted);margin-top:3px;"></div>
-          </div>
-          <button id="btnCloseDrawer" class="btn" style="min-width:36px;padding:0;" title="Chiudi (Esc)" aria-label="Chiudi">✕</button>
-        </div>
-        <div id="drawerBody" class="drawer-body"></div>
-        <div class="drawer-ft">
-          <a id="drawerMondayUrl" href="#" target="_blank" class="btn" style="min-height:42px;">Apri su Monday ↗</a>
-          <button id="btnDrawerVoice" class="btn btn-accent" style="flex:1;min-height:42px;font-size:13.5px;">🎙️ Modifica questa commessa con voce</button>
+        <input id="tmNote" class="qb-input" style="width:100%;" placeholder="Nota facoltativa (es. taglio finito, fresatura in corso)...">
+        <div id="tmFeedback" style="font-size:12px;min-height:16px;font-weight:600;"></div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCancelTM" class="btn" style="flex:1;">Annulla</button>
+          <button id="btnSaveTM" class="btn btn-green" style="flex:2;">✓ Salva Tempo su Monday</button>
         </div>
       </div>
     </div>
@@ -867,807 +873,963 @@
 
 <script>
 (() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const initials = (name) => (name || 'AM').split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('');
+
   const state = {
     user: null,
     boards: [],
+    activeNav: 'today',
     activeBoardId: '',
-    items: [],
-    selectedItem: null,
-    focusItem: null,
+    boardItems: [],
+    today: null,
+    teamData: null,
+    todoFilter: 'mine',
+    attFilter: 'all',
+    selectedAttKey: '',
+    drawerItem: null,
+    voiceFocus: null,
     pendingToken: null,
     history: [],
-    recording: false,
-    mediaRecorder: null,
-    audioChunks: [],
-    recTimer: null,
-    recSeconds: 0,
-    pinBuffer: '',
+    pinBuf: '',
+    tSelectedMembers: new Set(),
   };
 
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // ── THEME SWITCHER (Giorno / Sera / Notte) ──
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('amr_os_theme', t);
+    document.querySelectorAll('.theme-btn').forEach((b) => b.classList.toggle('active', b.dataset.themeSet === t));
+  }
+  setTheme(localStorage.getItem('amr_os_theme') || 'sera');
+  document.querySelectorAll('.theme-btn').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
 
-  // ── PIN KEYPAD ──
+  // ── STATUS HELPERS ──
+  function statusBadge(txt) {
+    const t = (txt || '').toLowerCase();
+    if (!t || t === '—') return 'badge';
+    if (['fatto','approvato','imballato','consegnato','pagata','firmato','esecutivo ok','si','archiviato'].some(k => t.includes(k))) return 'badge badge-ok';
+    if (['bloccat','revision','rifiut','urgente','molto alta','alta'].some(k => t.includes(k))) return 'badge badge-err';
+    if (['corso','produzione','svolgimento','transito','pronto','attesa'].some(k => t.includes(k))) return 'badge badge-warn';
+    return 'badge';
+  }
+  function prioDot(prio, blocked) {
+    if (blocked) return '<span class="dot dot-red" title="Bloccato"></span>';
+    const p = (prio || '').toLowerCase();
+    if (p.includes('urg') || p.includes('molto') || p.includes('alta')) return '<span class="dot dot-red" title="Alta/Urgente"></span>';
+    if (p.includes('media') || p.includes('norm')) return '<span class="dot dot-amber" title="Media"></span>';
+    return '<span class="dot dot-green" title="Normale"></span>';
+  }
+
+  // ── PIN LOGIN ──
   function renderPinDots() {
-    const dots = $('pinDots').children;
-    for (let i = 0; i < 4; i++) {
-      dots[i].classList.toggle('filled', i < state.pinBuffer.length);
-    }
+    Array.from($('pinDots').children).forEach((d, i) => d.classList.toggle('filled', i < state.pinBuf.length));
   }
   async function submitPin(pin) {
     if (!pin || pin.length < 4) return;
     $('pinError').textContent = 'Verifica PIN...';
     try {
       const r = await fetch('/api/cockpit/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin }),
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pin })
       });
       const d = await r.json();
       if (!r.ok || !d.ok) {
-        $('pinError').textContent = d.error || 'PIN non riconosciuto';
-        state.pinBuffer = '';
-        renderPinDots();
-        return;
+        $('pinError').textContent = d.error || 'PIN non valido';
+        state.pinBuf = ''; renderPinDots(); return;
       }
-      applyBootstrap(d);
-      $('pinGate').style.display = 'none';
-      $('appShell').style.display = 'flex';
-    } catch (e) {
-      $('pinError').textContent = 'Errore di connessione al server.';
-    }
+      await bootApp(d);
+    } catch { $('pinError').textContent = 'Errore di connessione.'; }
   }
-  document.querySelectorAll('.key-btn[data-k]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (state.pinBuffer.length >= 4) return;
-      state.pinBuffer += btn.dataset.k;
-      renderPinDots();
-      if (state.pinBuffer.length === 4) submitPin(state.pinBuffer);
-    });
-  });
-  $('btnPinClear').addEventListener('click', () => { state.pinBuffer = ''; $('pinError').textContent = ''; renderPinDots(); });
-  $('btnPinEnter').addEventListener('click', () => submitPin(state.pinBuffer));
+  document.querySelectorAll('.key-btn[data-k]').forEach((b) => b.addEventListener('click', () => {
+    if (state.pinBuf.length >= 4) return;
+    state.pinBuf += b.dataset.k; renderPinDots();
+    if (state.pinBuf.length === 4) submitPin(state.pinBuf);
+  }));
+  $('btnPinClear').addEventListener('click', () => { state.pinBuf = ''; $('pinError').textContent = ''; renderPinDots(); });
+  $('btnPinEnter').addEventListener('click', () => submitPin(state.pinBuf));
   document.addEventListener('keydown', (e) => {
-    if ($('pinGate').style.display === 'none') return;
-    if (/^[0-9]$/.test(e.key) && state.pinBuffer.length < 4) {
-      state.pinBuffer += e.key;
-      renderPinDots();
-      if (state.pinBuffer.length === 4) submitPin(state.pinBuffer);
-    } else if (e.key === 'Backspace') {
-      state.pinBuffer = state.pinBuffer.slice(0, -1);
-      renderPinDots();
-    } else if (e.key === 'Enter') {
-      submitPin(state.pinBuffer);
+    if ($('pinGate').style.display !== 'none') {
+      if (/^[0-9]$/.test(e.key) && state.pinBuf.length < 4) { state.pinBuf += e.key; renderPinDots(); if (state.pinBuf.length === 4) submitPin(state.pinBuf); }
+      else if (e.key === 'Backspace') { state.pinBuf = state.pinBuf.slice(0,-1); renderPinDots(); }
+      else if (e.key === 'Enter') submitPin(state.pinBuf);
+      return;
     }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('globalSearch').focus(); }
+    if (e.key === 'Escape') { closeSummary(); closeVoice(); closeTimeModal(); $('searchDropdown').style.display = 'none'; }
   });
 
-  // ── AUTO-SESSION CHECK ──
-  async function tryAutoBootstrap(boardId = '', force = false) {
+  async function tryAutoLogin() {
     try {
-      const qs = new URLSearchParams();
-      if (boardId) qs.set('board_id', boardId);
-      if (force) qs.set('force', '1');
-      const r = await fetch('/api/cockpit/bootstrap?' + qs.toString());
-      if (!r.ok) return false;
+      const r = await fetch('/api/cockpit/bootstrap');
+      if (!r.ok) return;
       const d = await r.json();
-      if (!d.ok) return false;
-      applyBootstrap(d);
-      $('pinGate').style.display = 'none';
-      $('appShell').style.display = 'flex';
-      return true;
-    } catch {
-      return false;
+      if (d.ok) await bootApp(d);
+    } catch {}
+  }
+
+  async function bootApp(bootData) {
+    state.user = bootData.user;
+    state.boards = bootData.boards || [];
+    state.activeBoardId = bootData.active_board_id || '';
+    state.boardItems = bootData.items || [];
+
+    $('pinGate').style.display = 'none';
+    $('appShell').style.display = 'block';
+    $('btnUserAvatar').textContent = initials(state.user.name);
+    $('btnUserAvatar').title = `${state.user.name} (${state.user.department}) — Clicca per uscire`;
+    $('sbUserFoot').textContent = `${state.user.name} • ${state.user.department}`;
+    $('sbNavTeam').style.display = state.user.can_organize ? 'flex' : 'none';
+    $('heroTitle').textContent = state.user.can_organize
+      ? 'Oggi — La Mia Giornata & Squadra AMR'
+      : `Oggi — I Miei Compiti (${state.user.name.split(' ')[0]})`;
+
+    renderSidebarBoards();
+    await loadTodayHub(false);
+    navigateTo('today');
+  }
+
+  $('btnUserAvatar').addEventListener('click', async () => {
+    if (confirm(`Vuoi uscire dal profilo ${state.user?.name}?`)) {
+      await fetch('/api/cockpit/logout', { method: 'POST' });
+      location.reload();
     }
-  }
+  });
+  $('btnMobileMenu').addEventListener('click', () => $('sidebar').classList.toggle('open'));
 
-  function applyBootstrap(d) {
-    state.user = d.user;
-    state.boards = d.boards || [];
-    state.activeBoardId = d.active_board_id || '';
-    state.items = d.items || [];
-    $('uName').textContent = d.user.name;
-    $('uRole').textContent = `${d.user.department} • ${state.boards.length} schede`;
-    renderBoardTabs();
-    renderItems();
-    renderExamples();
-  }
-
-  function renderBoardTabs() {
-    const wrap = $('boardTabs');
-    wrap.innerHTML = '';
+  function renderSidebarBoards() {
+    const icons = {'2133436509':'💼','5089194104':'📐','2136092569':'🗂️','5086546323':'✂️','5088215890':'🎨','5110293635':'🔍','5110293640':'🚚','5107455153':'💶'};
+    $('sbBoardsNav').innerHTML = '';
     state.boards.forEach((b) => {
       const btn = document.createElement('button');
-      btn.className = 'board-tab' + (b.id === state.activeBoardId ? ' active' : '');
-      btn.innerHTML = `<span>${esc(b.short)}</span>`;
-      btn.addEventListener('click', () => switchBoard(b.id));
+      btn.className = 'sb-item';
+      btn.dataset.nav = 'board:' + b.id;
+      btn.innerHTML = `<span class="lbl">${icons[b.id] || '📋'} ${esc(b.short)}</span><span style="color:var(--muted);font-size:11px;">›</span>`;
+      btn.addEventListener('click', () => navigateTo('board:' + b.id));
+      $('sbBoardsNav').appendChild(btn);
+    });
+  }
+
+  document.querySelectorAll('.sb-item[data-nav]').forEach((b) => b.addEventListener('click', () => navigateTo(b.dataset.nav)));
+
+  async function navigateTo(navKey) {
+    state.activeNav = navKey;
+    $('sidebar').classList.remove('open');
+    document.querySelectorAll('.sb-item').forEach((b) => b.classList.toggle('active', b.dataset.nav === navKey));
+
+    $('viewToday').style.display = navKey === 'today' ? 'block' : 'none';
+    $('viewTeam').style.display = navKey === 'team' ? 'block' : 'none';
+    $('viewHours').style.display = navKey === 'hours' ? 'block' : 'none';
+    $('viewBoard').style.display = navKey.startsWith('board:') ? 'block' : 'none';
+
+    if (navKey === 'today') {
+      $('breadcrumb').innerHTML = 'Oggi &nbsp;›&nbsp; <strong>La Mia Giornata & Compiti</strong>';
+      if (!state.today) await loadTodayHub(false);
+    } else if (navKey === 'team') {
+      $('breadcrumb').innerHTML = 'Produzione &nbsp;›&nbsp; <strong>Organizza Squadra</strong>';
+      await loadTeamOverview(false);
+    } else if (navKey === 'hours') {
+      $('breadcrumb').innerHTML = 'Produzione &nbsp;›&nbsp; <strong>Registro Ore Commesse</strong>';
+      renderHoursView();
+    } else if (navKey.startsWith('board:')) {
+      const bid = navKey.split(':')[1];
+      const bmeta = state.boards.find((x) => x.id === bid);
+      $('breadcrumb').innerHTML = `Schede Monday NEW &nbsp;›&nbsp; <strong>${esc(bmeta?.name || bid)}</strong>`;
+      await loadSingleBoard(bid, false);
+    }
+  }
+
+  // ── TODAY HUB (ALL IN ONE CALL) ──
+  async function loadTodayHub(force = false) {
+    try {
+      const r = await fetch('/api/cockpit/today' + (force ? '?force=1' : ''));
+      const d = await r.json();
+      if (!r.ok || !d.ok) return;
+      state.today = d;
+      $('sbOpenPill').textContent = state.user.can_organize ? d.total_open_count : d.my_open_count;
+      state.todoFilter = state.user.can_organize ? 'all' : 'mine';
+      renderSidebarProjects(d.sidebar_projects || []);
+      setupQuickBar(d);
+      renderTodoFilters(d);
+      renderTodoList();
+      renderDeadlines(d.deadlines || []);
+      renderAttentionSplit();
+      if (state.activeNav === 'hours') renderHoursView();
+    } catch {}
+  }
+
+  function renderSidebarProjects(list) {
+    const wrap = $('sbProjectsTree');
+    if (!list.length) { wrap.innerHTML = '<div style="padding:4px 12px;font-size:11.5px;color:var(--muted);">Nessuna commessa aperta</div>'; return; }
+    wrap.innerHTML = '';
+    list.slice(0, 10).forEach((p) => {
+      const btn = document.createElement('button');
+      btn.className = 'sb-proj-item';
+      const dotCls = p.is_blocked ? 'dot-red' : 'dot-green';
+      btn.innerHTML = `
+        <span style="display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;">
+          <span class="dot ${dotCls}"></span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+        </span>
+        <span class="mono" style="font-size:10.5px;flex-shrink:0;">${p.boards_total} rep</span>
+      `;
+      btn.addEventListener('click', () => openSummary(p.board_id, p.item_id));
       wrap.appendChild(btn);
     });
-    const active = state.boards.find((b) => b.id === state.activeBoardId);
-    if (active) {
-      $('activeBoardTitle').textContent = active.name;
-      $('activeBoardLink').href = active.monday_url;
-      $('activeBoardSub').textContent = `${state.items.length} commesse attive • ${active.columns.filter(c => c.editable).length} colonne gestibili a voce`;
-    }
   }
 
-  async function switchBoard(boardId, force = false) {
-    state.selectedItem = null;
-    $('activeBoardSub').textContent = 'Aggiornamento da Monday...';
-    await tryAutoBootstrap(boardId, force);
-  }
+  function setupQuickBar(d) {
+    const items = d.all_open_tasks || [];
+    $('qbItemSel').innerHTML = items.length
+      ? items.map((c) => `<option value="${esc(c.board_id)}|${esc(c.item_id)}">${esc(c.name)} (${esc(c.board_short)})</option>`).join('')
+      : '<option value="">Nessuna commessa aperta</option>';
 
-  function statusClass(txt) {
-    const t = (txt || '').toLowerCase();
-    if (!t) return 'badge';
-    if (['fatto','approvato','imballato','consegnato','pagata','firmato','esecutivo ok','si','archiviato'].some(k => t.includes(k))) return 'badge badge-ok';
-    if (['bloccat','revision','rifiut','urgente','molto alta','alta'].some(k => t.includes(k))) return 'badge badge-err';
-    if (['corso','produzione','svolgimento','transito','pronto','attesa'].some(k => t.includes(k))) return 'badge badge-warn';
-    return 'badge';
-  }
-
-  function renderItems() {
-    const q = ($('searchInput').value || '').trim().toLowerCase();
-    const list = $('itemsList');
-    const filtered = state.items.filter((it) => {
-      if (!q) return true;
-      return (it.name + ' ' + it.commessa + ' ' + it.group_title + ' ' + it.primary_status).toLowerCase().includes(q);
-    });
-    if (!filtered.length) {
-      list.innerHTML = `<div style="padding:24px 16px;color:var(--muted);text-align:center;">Nessuna commessa trovata su questa scheda.</div>`;
-      return;
-    }
-    list.innerHTML = '';
-    filtered.forEach((it) => {
-      const row = document.createElement('div');
-      row.className = 'item-row' + (state.selectedItem && state.selectedItem.id === it.id ? ' selected' : '');
-      row.innerHTML = `
-        <div style="min-width:0;">
-          <div class="item-name">${esc(it.name)}</div>
-          <div class="item-meta">
-            ${it.commessa ? `<span class="mono" style="color:#CBD5E1;">${esc(it.commessa)}</span>` : ''}
-            <span>${esc(it.group_title)}</span>
-            ${it.due_date ? `<span class="mono">📅 ${esc(it.due_date)}</span>` : ''}
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;">
-          <span class="${statusClass(it.primary_status)}">${esc(it.primary_status || '—')}</span>
-        </div>
-      `;
-      row.addEventListener('click', () => selectItem(it));
-      list.appendChild(row);
-    });
-  }
-
-  let drawerCurrentItem = null;
-
-  function closeDrawer() {
-    $('summaryDrawer').classList.remove('open');
-  }
-  $('btnCloseDrawer').addEventListener('click', closeDrawer);
-  $('summaryDrawer').addEventListener('click', (e) => {
-    if (e.target === $('summaryDrawer')) closeDrawer();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('summaryDrawer').classList.contains('open')) closeDrawer();
-  });
-
-  function formatCellValue(c) {
-    const t = c.text || '';
-    if (!t) return '<span class="col-v empty">Vuoto</span>';
-    if (c.type === 'status') {
-      return `<div class="col-v"><span class="${statusClass(t)}">${esc(t)}</span></div>`;
-    }
-    if (c.type === 'email') {
-      return `<div class="col-v"><a href="mailto:${esc(t)}">${esc(t)}</a></div>`;
-    }
-    if (c.type === 'phone') {
-      return `<div class="col-v mono"><a href="tel:${esc(t)}">${esc(t)}</a></div>`;
-    }
-    if (c.type === 'link' || /^https?:\/\//i.test(t)) {
-      const m = t.match(/https?:\/\/\S+/i);
-      const href = m ? m[0] : t;
-      return `<div class="col-v"><a href="${esc(href)}" target="_blank">${esc(t.length > 42 ? t.slice(0, 42) + '…' : t)} ↗</a></div>`;
-    }
-    if (['date', 'timeline', 'numbers'].includes(c.type)) {
-      return `<div class="col-v mono">${esc(t)}</div>`;
-    }
-    return `<div class="col-v">${esc(t)}</div>`;
-  }
-
-  async function openCommessaDrawer(boardId, itemId, quickPreview = null) {
-    $('summaryDrawer').classList.add('open');
-    if (quickPreview) {
-      drawerCurrentItem = quickPreview;
-      $('drawerBoardBadge').textContent = quickPreview.board_name || 'SCHEDA';
-      $('drawerCommessa').textContent = quickPreview.commessa || ('#' + itemId);
-      $('drawerStatusBadge').className = statusClass(quickPreview.primary_status);
-      $('drawerStatusBadge').textContent = quickPreview.primary_status || '—';
-      $('drawerTitle').textContent = quickPreview.name || 'Commessa';
-      $('drawerSub').textContent = `Gruppo: ${quickPreview.group_title || '—'}${quickPreview.due_date ? ' • Consegna: ' + quickPreview.due_date : ''}`;
-      $('drawerMondayUrl').href = quickPreview.monday_url || '#';
-    }
-    $('drawerBody').innerHTML = `<div style="padding:28px 0;text-align:center;color:var(--muted);">Caricamento riepilogo completo 360° da Monday...</div>`;
-
-    try {
-      const r = await fetch(`/api/cockpit/item-summary?board_id=${encodeURIComponent(boardId)}&item_id=${encodeURIComponent(itemId)}`);
-      const d = await r.json();
-      if (!r.ok || !d.ok) {
-        $('drawerBody').innerHTML = `<div style="padding:20px;color:#FCA5A5;">${esc(d.error || 'Impossibile caricare il riepilogo.')}</div>`;
-        return;
-      }
-      const it = d.item;
-      drawerCurrentItem = it;
-      $('drawerBoardBadge').textContent = it.board_name;
-      $('drawerCommessa').textContent = it.commessa || ('#' + it.id);
-      $('drawerStatusBadge').className = statusClass(it.primary_status);
-      $('drawerStatusBadge').textContent = it.primary_status || '—';
-      $('drawerTitle').textContent = it.name;
-      $('drawerSub').textContent = `Gruppo: ${it.group_title}${it.due_date ? ' • Consegna: ' + it.due_date : ''}${it.updated_at ? ' • Agg. ' + it.updated_at : ''}`;
-      $('drawerMondayUrl').href = it.monday_url;
-
-      const crossHtml = (it.cross_boards || []).length ? `
-        <div>
-          <div class="drawer-sec-title">
-            <span>Avanzamento Commessa sui Reparti (${it.cross_boards.length})</span>
-            <span style="font-weight:400;text-transform:none;">Clicca un reparto per vedere i suoi dati</span>
-          </div>
-          <div class="cross-grid">
-            ${it.cross_boards.map((cb) => `
-              <button class="cross-card ${cb.is_current ? 'current' : ''}" data-cb-bid="${esc(cb.board_id)}" data-cb-iid="${esc(cb.item_id)}">
-                <div class="cb-name">${esc(cb.short)}</div>
-                <div class="cb-st"><span class="${statusClass(cb.status)}">${esc(cb.status)}</span></div>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      ` : '';
-
-      const filledHtml = (it.columns_filled || []).map((c) => `
-        <div class="col-kv">
-          <div class="col-k">${esc(c.title)}</div>
-          ${formatCellValue(c)}
-        </div>
-      `).join('');
-
-      const emptyHtml = (it.columns_empty || []).map((c) => `
-        <div class="col-kv">
-          <div class="col-k">${esc(c.title)}</div>
-          <div class="col-v empty">Vuoto</div>
-        </div>
-      `).join('');
-
-      const assetsHtml = (it.assets || []).length ? `
-        <div>
-          <div class="drawer-sec-title"><span>File & Allegati (${it.assets.length})</span></div>
-          <div class="asset-list">
-            ${it.assets.map((a) => `
-              <a class="asset-row" href="${esc(a.url)}" target="_blank" rel="noopener">
-                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📎 ${esc(a.name)}</span>
-                <span class="badge">${esc(a.ext || 'FILE')} ↗</span>
-              </a>
-            `).join('')}
-          </div>
-        </div>
-      ` : '';
-
-      const updatesHtml = (it.updates || []).length ? `
-        <div>
-          <div class="drawer-sec-title"><span>Note & Aggiornamenti Monday (${it.updates.length})</span></div>
-          <div class="upd-list">
-            ${it.updates.map((u) => `
-              <div class="upd-card">
-                <div class="upd-meta">
-                  <strong>${esc(u.author)}</strong>
-                  <span class="mono">${esc(u.created_at)}</span>
-                </div>
-                <div>${esc(u.text)}</div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      ` : '';
-
-      $('drawerBody').innerHTML = `
-        ${crossHtml}
-        <div>
-          <div class="drawer-sec-title">
-            <span>Dati Compilati (${(it.columns_filled || []).length})</span>
-            ${(it.columns_empty || []).length ? `<button id="btnToggleEmpty" class="btn" style="min-height:26px;padding:0 9px;font-size:11px;">Mostra anche campi vuoti (${it.columns_empty.length})</button>` : ''}
-          </div>
-          <div class="summary-grid">${filledHtml || '<div style="color:var(--muted);">Nessun campo compilato su questa scheda.</div>'}</div>
-          <div id="emptyColsWrap" class="summary-grid" style="display:none;margin-top:8px;">${emptyHtml}</div>
-        </div>
-        ${assetsHtml}
-        ${updatesHtml}
-      `;
-
-      // Bind cross-board switches
-      $('drawerBody').querySelectorAll('.cross-card').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const bid = btn.dataset.cbBid;
-          const iid = btn.dataset.cbIid;
-          if (bid && iid) openCommessaDrawer(bid, iid);
-        });
-      });
-      const toggleBtn = $('btnToggleEmpty');
-      if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
-          const w = $('emptyColsWrap');
-          const open = w.style.display === 'none';
-          w.style.display = open ? 'grid' : 'none';
-          toggleBtn.textContent = open
-            ? `Nascondi campi vuoti (${it.columns_empty.length})`
-            : `Mostra anche campi vuoti (${it.columns_empty.length})`;
-        });
-      }
-    } catch (e) {
-      $('drawerBody').innerHTML = `<div style="padding:20px;color:#FCA5A5;">Errore caricamento riepilogo commessa.</div>`;
-    }
-  }
-
-  function selectItem(it) {
-    state.selectedItem = it;
-    renderItems();
-    openCommessaDrawer(it.board_id, it.id, it);
-  }
-
-  $('btnDrawerVoice').addEventListener('click', () => {
-    if (drawerCurrentItem) {
-      setFocusItem({
-        id: drawerCurrentItem.id,
-        name: drawerCurrentItem.name,
-        board_id: drawerCurrentItem.board_id,
-        board_name: drawerCurrentItem.board_name,
-      });
-    }
-    closeDrawer();
-  });
-
-  function setFocusItem(it) {
-    state.focusItem = it;
-    const chip = $('focusChip');
-    if (it) {
-      chip.classList.remove('global');
-      $('focusLabel').innerHTML = `🎯 Focus attivo: <strong>${esc(it.name)}</strong> (${esc(it.board_name)})`;
-      $('btnClearFocus').style.display = 'inline-flex';
-      // Su mobile porta subito al tab Vocale
-      if (window.innerWidth <= 960) setMobileTab('voice');
+    if (state.user.can_organize) {
+      $('qbLabel').textContent = '+ Assegna al volo';
+      $('qbInput').placeholder = 'Es. "Tagliare 2 blocchi EPS 30 entro domani" oppure "Carteggiatura prioritaria"...';
+      $('qbTargetSel').innerHTML = (d.team_directory || []).map((m) => `<option value="${esc(m.label)}">${esc(m.label)}</option>`).join('');
+      $('qbSubmitBtn').textContent = 'Assegna & Smista';
     } else {
-      chip.classList.add('global');
-      $('focusLabel').textContent = 'Modalità Globale: parla di qualsiasi commessa sulle tue schede NEW';
-      $('btnClearFocus').style.display = 'none';
+      $('qbLabel').textContent = '+ Tempo al volo';
+      $('qbInput').placeholder = 'Nota lavoro facoltativa (es. finito pantografo)...';
+      $('qbTargetSel').innerHTML = `
+        <option value="30">+30 minuti</option>
+        <option value="60" selected>+1 ora</option>
+        <option value="90">+1h 30m</option>
+        <option value="120">+2 ore</option>
+        <option value="180">+3 ore</option>
+        <option value="240">+4 ore</option>
+      `;
+      $('qbSubmitBtn').textContent = 'Registra Ore';
     }
   }
 
-  $('btnClearFocus').addEventListener('click', () => setFocusItem(null));
-  $('searchInput').addEventListener('input', () => {
-    $('btnSearchClear').style.display = $('searchInput').value ? 'inline-flex' : 'none';
-    renderItems();
-  });
-  $('btnSearchClear').addEventListener('click', () => {
-    $('searchInput').value = '';
-    $('btnSearchClear').style.display = 'none';
-    $('searchStatus').style.display = 'none';
-    $('searchCrossHits').innerHTML = '';
-    renderItems();
-  });
-  $('btnRefresh').addEventListener('click', () => switchBoard(state.activeBoardId, true));
-  $('btnLogout').addEventListener('click', async () => {
-    await fetch('/api/cockpit/logout', { method: 'POST' });
-    location.reload();
-  });
-
-  // ── VOICE SEARCH IN SEARCH BAR ──
-  let searchRec = false;
-  let searchMR = null;
-  let searchChunks = [];
-  let searchTimer = null;
-
-  async function toggleSearchMic() {
-    if (searchRec) {
-      stopSearchMic();
-      return;
-    }
+  $('qbSubmitBtn').addEventListener('click', async () => {
+    const val = $('qbItemSel').value;
+    if (!val) return;
+    const [bid, iid] = val.split('|');
+    $('qbSubmitBtn').disabled = true;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeOpts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-      const chosenMime = mimeOpts.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-      const mr = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
-      searchMR = mr;
-      searchChunks = [];
-      mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) searchChunks.push(e.data); };
-      mr.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(searchChunks, { type: mr.mimeType || 'audio/webm' });
-        await runVoiceSearch(blob);
-      };
-      mr.start();
-      searchRec = true;
-      $('btnSearchMic').classList.add('recording');
-      $('searchMicLabel').textContent = 'Stop';
-      $('searchStatus').style.display = 'flex';
-      $('searchStatusText').textContent = '🎙️ Ascolto ricerca... pronuncia cliente, commessa o stato (tocca Stop)';
-      $('searchCrossHits').innerHTML = '';
-      searchTimer = setTimeout(stopSearchMic, 12000);
-    } catch (e) {
-      $('searchStatus').style.display = 'flex';
-      $('searchStatusText').textContent = 'Microfono non disponibile per la ricerca vocale.';
-    }
-  }
-
-  function stopSearchMic() {
-    if (!searchRec) return;
-    searchRec = false;
-    clearTimeout(searchTimer);
-    $('btnSearchMic').classList.remove('recording');
-    $('searchMicLabel').textContent = '...';
-    $('searchStatusText').textContent = 'Trascrizione ricerca con Gemini...';
-    if (searchMR && searchMR.state !== 'inactive') searchMR.stop();
-  }
-
-  async function runVoiceSearch(blob) {
-    const fd = new FormData();
-    fd.append('audio', blob, 'search.webm');
-    try {
-      const r = await fetch('/api/cockpit/transcribe', { method: 'POST', body: fd });
-      const d = await r.json();
-      $('searchMicLabel').textContent = 'Voce';
-      if (!d.ok || !d.query) {
-        $('searchStatus').style.display = 'flex';
-        $('searchStatusText').textContent = d.error || 'Nessun termine rilevato. Riprova.';
-        return;
-      }
-      $('searchInput').value = d.query;
-      $('btnSearchClear').style.display = 'inline-flex';
-      renderItems();
-
-      // Se trova esattamente 1 elemento sulla scheda corrente, apre subito l'ispettore
-      const qLow = d.query.toLowerCase();
-      const localMatches = state.items.filter((it) =>
-        (it.name + ' ' + it.commessa + ' ' + it.group_title + ' ' + it.primary_status).toLowerCase().includes(qLow)
-      );
-      if (localMatches.length === 1) {
-        selectItem(localMatches[0]);
-      }
-
-      $('searchStatus').style.display = 'flex';
-      $('searchStatusText').textContent = `Filtro vocale: “${d.query}” (${localMatches.length} su questa scheda)`;
-
-      const otherHits = (d.cross_hits || []).filter((h) => h.board_id !== state.activeBoardId);
-      const wrap = $('searchCrossHits');
-      wrap.innerHTML = '';
-      otherHits.forEach((h) => {
-        const chip = document.createElement('button');
-        chip.className = 'ex-chip';
-        chip.textContent = `${h.short} (${h.count}) ↗`;
-        chip.addEventListener('click', async () => {
-          const savedQuery = $('searchInput').value;
-          await switchBoard(h.board_id, false);
-          $('searchInput').value = savedQuery;
-          $('btnSearchClear').style.display = savedQuery ? 'inline-flex' : 'none';
-          renderItems();
+      if (state.user.can_organize) {
+        const r = await fetch('/api/cockpit/assign-task', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ board_id: bid, item_id: iid, assignees: [$('qbTargetSel').value], instructions: $('qbInput').value })
         });
-        wrap.appendChild(chip);
-      });
-    } catch (e) {
-      $('searchMicLabel').textContent = 'Voce';
-      $('searchStatusText').textContent = 'Errore durante la ricerca vocale.';
-    }
-  }
+        const d = await r.json();
+        if (d.ok) { $('qbInput').value = ''; pushHistory(d.item_name || 'Commessa', 'Squadra', d.message); await loadTodayHub(true); }
+        else alert(d.error || 'Errore assegnazione');
+      } else {
+        const mins = parseInt($('qbTargetSel').value || '60', 10);
+        const r = await fetch('/api/cockpit/log-time', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ board_id: bid, item_id: iid, minutes: mins, note: $('qbInput').value })
+        });
+        const d = await r.json();
+        if (d.ok) { $('qbInput').value = ''; pushHistory(d.item_name || 'Commessa', 'Tempo', d.message); await loadTodayHub(true); }
+        else alert(d.error || 'Errore registrazione tempo');
+      }
+    } finally { $('qbSubmitBtn').disabled = false; }
+  });
 
-  $('btnSearchMic').addEventListener('click', toggleSearchMic);
-
-  function renderExamples() {
-    const tier = state.user?.role_tier || 'operator';
-    const ex = tier === 'commercial' ? [
-      'A che punto sono le commesse in consegna questa settimana?',
-      'Su CQ & Imballaggio quali commesse sono da controllare?',
-      'Crea nuova commessa in NEW COMMERCIALE per ',
-    ] : [
-      'Quali commesse sono in produzione su Taglio e Fresa?',
-      'Segna Finiture fatto e aggiungi nota pronto per CQ su ',
-      'Su CQ & Imballaggio metti 2 colli e CQ Approvato su ',
-    ];
-    const wrap = $('examplesRow');
+  function renderTodoFilters(d) {
+    const wrap = $('todoPersonFilters');
     wrap.innerHTML = '';
-    ex.forEach((txt) => {
+    const pills = state.user.can_organize
+      ? [
+          {k:'all', l:'Tutti'},
+          {k:'mine', l:'I Miei'},
+          {k:'Giovanni Fregona', l:'Giovanni'},
+          {k:'Mauro Piccolotto', l:'Mauro'},
+          {k:'Mohammed Draij (Momo)', l:'Momo'},
+          {k:'Jamal Sriti', l:'Jamal'},
+          {k:'Francesca Semenzin', l:'Francesca'},
+          {k:'unassigned', l:'Da assegnare'},
+        ]
+      : [
+          {k:'mine', l:'I Miei'},
+          {k:'all', l:'Tutto il Reparto'},
+        ];
+    pills.forEach((p) => {
       const b = document.createElement('button');
-      b.className = 'ex-chip';
-      b.textContent = txt;
-      b.addEventListener('click', () => {
-        $('textCmdInput').value = txt;
-        $('textCmdInput').focus();
-        if (txt.endsWith('?')) sendTextCommand();
-      });
+      b.className = 'fpill' + (state.todoFilter === p.k ? ' active' : '');
+      b.textContent = p.l;
+      b.addEventListener('click', () => { state.todoFilter = p.k; renderTodoFilters(d); renderTodoList(); });
       wrap.appendChild(b);
     });
   }
 
-  // ── VOICE RECORDING (MediaRecorder -> Gemini Flash) ──
-  async function toggleRecording() {
-    if (state.recording) {
-      stopRecording();
+  function renderTodoList() {
+    if (!state.today) return;
+    const all = state.today.all_open_tasks || [];
+    const myLbl = (state.today.user_label || '').toLowerCase();
+    let list = all;
+    if (state.todoFilter === 'mine') {
+      list = all.filter((c) => (c.assignees || []).some((a) => a.toLowerCase() === myLbl));
+    } else if (state.todoFilter === 'unassigned') {
+      list = all.filter((c) => !(c.assignees || []).length);
+    } else if (state.todoFilter !== 'all') {
+      const fLow = state.todoFilter.toLowerCase();
+      list = all.filter((c) => (c.assignees || []).some((a) => a.toLowerCase() === fLow));
+    }
+    $('todoCountChip').textContent = `${list.length} aperti`;
+    const wrap = $('todoList');
+    if (!list.length) {
+      wrap.innerHTML = `<div style="padding:26px 16px;text-align:center;color:var(--muted);">Nessun compito aperto per questo filtro.</div>`;
+      return;
+    }
+    const teamOpts = (state.today.team_directory || []).map((m) => `<option value="${esc(m.label)}">${esc(m.label.split(' ')[0])}</option>`).join('');
+    wrap.innerHTML = '';
+    list.slice(0, 35).forEach((c) => {
+      const row = document.createElement('div');
+      row.className = 'todo-row';
+      const firstAsg = (c.assignees || [])[0] || '';
+      row.innerHTML = `
+        <div class="todo-main">
+          <button class="todo-check" title="Segna completato (Fatto)">✓</button>
+          <div style="min-width:0;">
+            <div class="todo-title">${prioDot(c.priority, c.is_blocked)} <span style="margin-left:4px;">[${esc(c.board_short)}] ${esc(c.name)}</span></div>
+            <div class="todo-sub">
+              ${c.commessa ? `<span class="mono">${esc(c.commessa)}</span>` : ''}
+              <span>${esc(c.primary_status)}</span>
+              ${c.due_date ? `<span class="mono">📅 ${esc(c.due_date)}</span>` : ''}
+              ${c.time_total ? `<span class="mono" style="color:var(--green);font-weight:700;">⏱️ ${esc(c.time_total)}</span>` : ''}
+              ${c.instructions ? `<span style="color:var(--blue);">📌 ${esc(c.instructions.slice(0, 75))}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="todo-ctrls">
+          ${state.user.can_organize ? `<select class="inline-sel asg-inline" title="Riassegna operatore"><option value="">Assegna…</option>${teamOpts}</select>` : ''}
+          <button class="btn-xs btn-tlog" title="Inserisci tempo lavoro">⏱️</button>
+          <button class="btn-xs btn-open">Apri</button>
+        </div>
+      `;
+      if (state.user.can_organize) {
+        const sel = row.querySelector('.asg-inline');
+        if (firstAsg) sel.value = firstAsg;
+        sel.addEventListener('change', async () => {
+          if (!sel.value) return;
+          const r = await fetch('/api/cockpit/assign-task', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ board_id: c.board_id, item_id: c.item_id, assignees: [sel.value] })
+          });
+          const d = await r.json();
+          if (d.ok) { pushHistory(c.name, c.board_short, d.message); await loadTodayHub(true); }
+        });
+      }
+      row.querySelector('.todo-check').addEventListener('click', async () => {
+        if (!confirm(`Segnare "${c.name}" (${c.board_short}) come COMPLETATO su Monday?`)) return;
+        const r = await fetch('/api/cockpit/task-status', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ board_id: c.board_id, item_id: c.item_id, phase_id: (c.phases[0]?.id || 'generale'), action: 'done' })
+        });
+        const d = await r.json();
+        if (d.ok) { pushHistory(c.name, c.board_short, d.message); await loadTodayHub(true); }
+      });
+      row.querySelector('.btn-tlog').addEventListener('click', () => openTimeModal(c));
+      row.querySelector('.btn-open').addEventListener('click', () => openSummary(c.board_id, c.item_id));
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderDeadlines(list) {
+    const wrap = $('deadlinesList');
+    if (!list.length) { wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);">Nessuna consegna pianificata.</div>`; return; }
+    wrap.innerHTML = '';
+    list.forEach((dl) => {
+      const row = document.createElement('div');
+      row.className = 'dl-row';
+      row.innerHTML = `
+        <span class="dl-badge ${esc(dl.urgency)}">${esc(dl.day_badge)}</span>
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(dl.name)}</div>
+          <div style="font-size:11.5px;color:var(--muted);">${esc(dl.board_short)} • ${esc(dl.status)}${dl.assignees?.length ? ' • ' + esc(dl.assignees.map(a => a.split(' ')[0]).join(', ')) : ''}</div>
+        </div>
+      `;
+      row.addEventListener('click', () => openSummary(dl.board_id, dl.item_id));
+      wrap.appendChild(row);
+    });
+  }
+  $('btnGoLogistica').addEventListener('click', () => navigateTo('board:5110293640'));
+
+  // ── SPLIT-PANE BOTTOM (ATTENZIONE & DETTAGLIO LIVE) ──
+  document.querySelectorAll('[data-att]').forEach((b) => b.addEventListener('click', () => {
+    state.attFilter = b.dataset.att;
+    document.querySelectorAll('[data-att]').forEach((x) => x.classList.toggle('active', x.dataset.att === state.attFilter));
+    renderAttentionSplit();
+  }));
+
+  function renderAttentionSplit() {
+    if (!state.today) return;
+    let items = state.today.attention_items || [];
+    if (state.attFilter === 'blocked') items = items.filter((c) => c.is_blocked || c.board_id === '5110293635' || c.board_id === '5110293640');
+    else if (state.attFilter === 'unassigned') items = items.filter((c) => !(c.assignees || []).length);
+
+    $('attListTitle').textContent = `COMMESSE IN ATTENZIONE (${items.length})`;
+    const wrap = $('attList');
+    if (!items.length) {
+      wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);">Nessuna commessa in questa categoria.</div>`;
+      $('attDetailCard').innerHTML = `<div style="padding:32px;text-align:center;color:var(--muted);">Seleziona una commessa per i dettagli.</div>`;
+      return;
+    }
+    if (!state.selectedAttKey || !items.some((c) => `${c.board_id}:${c.item_id}` === state.selectedAttKey)) {
+      state.selectedAttKey = `${items[0].board_id}:${items[0].item_id}`;
+    }
+    wrap.innerHTML = '';
+    items.slice(0, 20).forEach((c) => {
+      const k = `${c.board_id}:${c.item_id}`;
+      const el = document.createElement('div');
+      el.className = 'att-item' + (k === state.selectedAttKey ? ' active' : '');
+      const tagCls = c.is_blocked ? 'tag-red' : (!(c.assignees||[]).length ? 'tag-amber' : 'tag-blue');
+      const tagTxt = c.is_blocked ? 'BLOCCATO' : (!(c.assignees||[]).length ? 'DA ASSEGNARE' : c.board_short.toUpperCase());
+      const avs = (c.assignees || []).map((a) => `<span class="mini-av">${esc(initials(a))}</span>`).join(' ');
+      el.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span class="tag-pill ${tagCls}">${esc(tagTxt)}</span>
+          <span class="mono" style="font-size:11px;color:var(--muted);">${esc(c.due_date || '')}</span>
+        </div>
+        <div style="font-size:13.5px;font-weight:700;margin-top:5px;">${esc(c.name)}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(c.board_name)}${c.commessa ? ' • ' + esc(c.commessa) : ''}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+          <div>${avs || '<span style="font-size:11px;color:var(--amber);">Nessun operatore</span>'}</div>
+          ${c.time_total ? `<span class="mono" style="font-size:11.5px;color:var(--green);font-weight:700;">⏱️ ${esc(c.time_total)}</span>` : ''}
+        </div>
+      `;
+      el.addEventListener('click', () => { state.selectedAttKey = k; renderAttentionSplit(); });
+      wrap.appendChild(el);
+    });
+
+    const active = items.find((c) => `${c.board_id}:${c.item_id}` === state.selectedAttKey) || items[0];
+    renderAttDetail(active);
+  }
+
+  function renderAttDetail(c) {
+    const phasesHtml = (c.phases || []).map((p) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">
+        <div>
+          <strong style="font-size:12.5px;">${esc(p.label)}</strong>
+          ${p.time ? `<span class="mono" style="margin-left:8px;font-size:11.5px;color:var(--green);font-weight:700;">⏱️ ${esc(p.time)}</span>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <span class="${statusBadge(p.status)}">${esc(p.status)}</span>
+          <button class="btn-xs ph-go" data-pid="${esc(p.id)}" data-act="start" title="Inizia">▶</button>
+          <button class="btn-xs ph-go" data-pid="${esc(p.id)}" data-act="done" title="Fatto">✓</button>
+        </div>
+      </div>
+    `).join('');
+
+    $('attDetailCard').innerHTML = `
+      <div class="card-hd">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="tag-pill tag-blue">${esc(c.board_name)}</span>
+            ${c.commessa ? `<span class="mono" style="font-size:11.5px;color:var(--muted);">${esc(c.commessa)}</span>` : ''}
+            <span class="${statusBadge(c.primary_status)}">${esc(c.primary_status)}</span>
+          </div>
+          <h3 style="font-size:17px;font-weight:800;margin-top:6px;">${esc(c.name)}</h3>
+        </div>
+        <button class="btn" id="btnAttOpen360">Apri 360° ›</button>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:14px;">
+        <div class="kv-grid">
+          <div class="kv-box"><div class="kv-k">Operatori Assegnati</div><div class="kv-v">${esc((c.assignees || []).join(', ') || 'Da assegnare')}</div></div>
+          <div class="kv-box"><div class="kv-k">Data Consegna</div><div class="kv-v mono">${esc(c.due_date || 'Non definita')}</div></div>
+          <div class="kv-box"><div class="kv-k">Tempo Lavorato</div><div class="kv-v mono" style="color:var(--green);">${esc(c.time_total || '0m')}</div></div>
+          <div class="kv-box"><div class="kv-k">Priorità</div><div class="kv-v">${esc(c.priority || 'Normale')}</div></div>
+        </div>
+        ${c.instructions ? `
+          <div style="padding:11px 13px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;">
+            <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Istruzioni Squadra</div>
+            <div>${esc(c.instructions)}</div>
+          </div>
+        ` : ''}
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Fasi Lavorative & Avanzamento</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">${phasesHtml}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
+          <button class="btn btn-green" id="btnAttTime">⏱️ Registra Tempo</button>
+          <button class="btn btn-blue" id="btnAttVoice">🎙️ Aggiorna a voce</button>
+          <a href="${esc(c.monday_url)}" target="_blank" class="btn">Monday ↗</a>
+        </div>
+      </div>
+    `;
+    $('btnAttOpen360').addEventListener('click', () => openSummary(c.board_id, c.item_id));
+    $('btnAttTime').addEventListener('click', () => openTimeModal(c));
+    $('btnAttVoice').addEventListener('click', () => openVoiceWithFocus(c));
+    $('attDetailCard').querySelectorAll('.ph-go').forEach((b) => b.addEventListener('click', async () => {
+      const r = await fetch('/api/cockpit/task-status', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ board_id: c.board_id, item_id: c.item_id, phase_id: b.dataset.pid, action: b.dataset.act })
+      });
+      const d = await r.json();
+      if (d.ok) { pushHistory(c.name, c.board_short, d.message); await loadTodayHub(true); }
+    }));
+  }
+
+  // ── VIEW 2: TEAM ORGANIZER ──
+  async function loadTeamOverview(force = false) {
+    if (!state.user?.can_organize) return;
+    const r = await fetch('/api/cockpit/team-overview' + (force ? '?force=1' : ''));
+    const d = await r.json();
+    if (!r.ok || !d.ok) return;
+    state.teamData = d;
+    $('tAsgBoard').innerHTML = (d.boards_config || []).map((b) => `<option value="${esc(b.board_id)}">${esc(b.board_name)}</option>`).join('');
+    updateTeamAssignDependents();
+    const mp = $('tAsgMembers');
+    mp.innerHTML = '';
+    (d.team || []).forEach((m) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pick-chip' + (state.tSelectedMembers.has(m.label) ? ' on' : '');
+      b.textContent = m.label.split(' ')[0] + (m.label.includes('Momo') ? ' (Momo)' : '');
+      b.addEventListener('click', () => {
+        if (state.tSelectedMembers.has(m.label)) state.tSelectedMembers.delete(m.label);
+        else state.tSelectedMembers.add(m.label);
+        b.classList.toggle('on', state.tSelectedMembers.has(m.label));
+      });
+      mp.appendChild(b);
+    });
+
+    const tg = $('teamMembersGrid');
+    tg.innerHTML = '';
+    (d.team || []).forEach((m) => {
+      const c = document.createElement('button');
+      c.className = 'member-card';
+      c.innerHTML = `
+        <div style="font-weight:700;font-size:13px;">${esc(m.label)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(m.department)}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
+          <span class="badge ${m.active_count ? 'badge-warn' : ''}">${m.active_count} attivi</span>
+          ${m.blocked_count ? `<span class="badge badge-err">${m.blocked_count} bloccati</span>` : ''}
+          <span class="badge mono">⏱️ ${esc(m.total_time)}</span>
+        </div>
+      `;
+      c.addEventListener('click', () => {
+        const det = $('teamMemberDetail');
+        det.style.display = 'block';
+        det.innerHTML = `<div style="padding:12px 16px;"><strong>Compiti di ${esc(m.label)} (${m.tasks.length})</strong>`
+          + (m.tasks.length ? m.tasks.map((t) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;"><span>[${esc(t.board_short)}] <strong>${esc(t.name)}</strong> • ${esc(t.primary_status)}</span><button class="btn-xs tm-open" data-b="${esc(t.board_id)}" data-i="${esc(t.item_id)}">Apri 360°</button></div>`).join('') : '<div style="color:var(--muted);margin-top:6px;">Nessun compito assegnato.</div>')
+          + `</div>`;
+        det.querySelectorAll('.tm-open').forEach((x) => x.addEventListener('click', () => openSummary(x.dataset.b, x.dataset.i)));
+      });
+      tg.appendChild(c);
+    });
+
+    const ul = $('teamUnassignedList');
+    ul.innerHTML = (d.unassigned_open || []).slice(0, 25).map((c) => `
+      <div class="todo-row">
+        <div><strong>[${esc(c.board_short)}] ${esc(c.name)}</strong> <span style="font-size:11.5px;color:var(--muted);">${esc(c.commessa || '')} • ${esc(c.due_date || '')}</span></div>
+        <div class="todo-ctrls">
+          <button class="btn-xs u-pre" data-b="${esc(c.board_id)}" data-i="${esc(c.item_id)}">+ Assegna</button>
+          <button class="btn-xs u-360" data-b="${esc(c.board_id)}" data-i="${esc(c.item_id)}">360°</button>
+        </div>
+      </div>
+    `).join('') || '<div style="padding:18px;color:var(--green);">✓ Tutte le commesse aperte sono già assegnate!</div>';
+    ul.querySelectorAll('.u-pre').forEach((b) => b.addEventListener('click', () => {
+      $('tAsgBoard').value = b.dataset.b; updateTeamAssignDependents(b.dataset.i); window.scrollTo({top:0,behavior:'smooth'});
+    }));
+    ul.querySelectorAll('.u-360').forEach((b) => b.addEventListener('click', () => openSummary(b.dataset.b, b.dataset.i)));
+  }
+
+  function updateTeamAssignDependents(preItemId = '') {
+    if (!state.teamData) return;
+    const bid = $('tAsgBoard').value;
+    const bcfg = (state.teamData.boards_config || []).find((b) => b.board_id === bid);
+    $('tAsgPhase').innerHTML = (bcfg?.phases || []).map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+    const items = (state.teamData.assignable_items || []).filter((x) => x.board_id === bid);
+    $('tAsgItem').innerHTML = items.map((x) => `<option value="${esc(x.item_id)}">${esc(x.name)}</option>`).join('') || '<option value="">Nessuna commessa aperta</option>';
+    if (preItemId) $('tAsgItem').value = preItemId;
+  }
+  $('tAsgBoard').addEventListener('change', () => updateTeamAssignDependents());
+  $('btnTeamAssignSubmit').addEventListener('click', async () => {
+    const assignees = Array.from(state.tSelectedMembers);
+    if (!assignees.length) { $('tAsgFeedback').textContent = 'Seleziona almeno un operatore.'; return; }
+    $('btnTeamAssignSubmit').disabled = true;
+    try {
+      const r = await fetch('/api/cockpit/assign-task', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          board_id: $('tAsgBoard').value, item_id: $('tAsgItem').value, phase_id: $('tAsgPhase').value,
+          assignees, instructions: $('tAsgInstr').value, priority: $('tAsgPrio').value, auto_start: $('tAsgStart').checked
+        })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        $('tAsgFeedback').textContent = '✓ ' + d.message;
+        $('tAsgInstr').value = ''; state.tSelectedMembers.clear();
+        pushHistory(d.item_name || 'Commessa', 'Squadra', d.message);
+        await loadTeamOverview(true); await loadTodayHub(true);
+      } else $('tAsgFeedback').textContent = d.error || 'Errore';
+    } finally { $('btnTeamAssignSubmit').disabled = false; }
+  });
+
+  // ── VIEW 3: SINGLE MONDAY BOARD ──
+  async function loadSingleBoard(bid, force = false) {
+    state.activeBoardId = bid;
+    const r = await fetch(`/api/cockpit/bootstrap?board_id=${encodeURIComponent(bid)}${force ? '&force=1' : ''}`);
+    const d = await r.json();
+    if (!d.ok) return;
+    state.boardItems = d.items || [];
+    const b = (d.boards || []).find((x) => x.id === bid);
+    $('vbTitle').textContent = b?.name || 'Scheda';
+    $('vbSub').textContent = `${state.boardItems.length} commesse • ${(b?.columns || []).filter(c => c.editable).length} colonne gestibili a voce`;
+    $('vbMondayLink').href = b?.monday_url || '#';
+    renderBoardTable();
+  }
+  function renderBoardTable() {
+    const q = ($('vbSearch').value || '').trim().toLowerCase();
+    const list = state.boardItems.filter((it) => !q || `${it.name} ${it.commessa} ${it.group_title} ${it.primary_status}`.toLowerCase().includes(q));
+    $('vbTbody').innerHTML = '';
+    list.forEach((it) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${esc(it.name)}</strong></td>
+        <td class="mono" style="font-size:12px;">${esc(it.commessa || '—')}</td>
+        <td style="color:var(--muted);font-size:12px;">${esc(it.group_title)}</td>
+        <td><span class="${statusBadge(it.primary_status)}">${esc(it.primary_status || '—')}</span></td>
+        <td class="mono" style="font-size:12px;">${esc(it.due_date || '—')}</td>
+        <td><button class="btn-xs">Apri 360°</button></td>
+      `;
+      tr.addEventListener('click', () => openSummary(it.board_id, it.id));
+      $('vbTbody').appendChild(tr);
+    });
+  }
+  $('vbSearch').addEventListener('input', renderBoardTable);
+
+  // ── VIEW 4: REGISTRO ORE ──
+  function renderHoursView() {
+    const list = (state.today?.all_open_tasks || []).slice().sort((a,b) => (b.time_total_minutes||0) - (a.time_total_minutes||0));
+    $('hoursTbody').innerHTML = '';
+    list.forEach((c) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${esc(c.name)}</strong> <span class="mono" style="font-size:11px;color:var(--muted);">${esc(c.commessa||'')}</span></td>
+        <td><span class="badge">${esc(c.board_short)}</span></td>
+        <td style="font-size:12px;">${esc((c.assignees||[]).join(', ') || '—')}</td>
+        <td class="mono" style="font-weight:700;color:var(--green);">${esc(c.time_total || '0m')}</td>
+        <td><span class="${statusBadge(c.primary_status)}">${esc(c.primary_status)}</span></td>
+        <td><button class="btn-xs h-log">+ Tempo</button></td>
+      `;
+      tr.querySelector('.h-log').addEventListener('click', (e) => { e.stopPropagation(); openTimeModal(c); });
+      tr.addEventListener('click', () => openSummary(c.board_id, c.item_id));
+      $('hoursTbody').appendChild(tr);
+    });
+  }
+
+  // ── GLOBAL SEARCH + VOICE SEARCH ──
+  function runGlobalFilter(q) {
+    const dd = $('searchDropdown');
+    const qLow = (q || '').trim().toLowerCase();
+    if (!qLow) { dd.style.display = 'none'; return; }
+    const pool = state.today?.all_open_tasks || [];
+    const hits = pool.filter((c) => `${c.name} ${c.commessa} ${c.board_name} ${c.primary_status} ${(c.assignees||[]).join(' ')}`.toLowerCase().includes(qLow)).slice(0, 12);
+    if (!hits.length) {
+      dd.innerHTML = `<div style="padding:12px;color:var(--muted);font-size:12px;">Nessuna commessa trovata per “${esc(q)}”.</div>`;
+    } else {
+      dd.innerHTML = '';
+      hits.forEach((c) => {
+        const row = document.createElement('div');
+        row.className = 'sd-row';
+        row.innerHTML = `<div><strong>${esc(c.name)}</strong> <span style="font-size:11px;color:var(--muted);">(${esc(c.board_short)})</span></div><span class="${statusBadge(c.primary_status)}">${esc(c.primary_status)}</span>`;
+        row.addEventListener('click', () => { dd.style.display = 'none'; openSummary(c.board_id, c.item_id); });
+        dd.appendChild(row);
+      });
+    }
+    dd.style.display = 'block';
+  }
+  $('globalSearch').addEventListener('input', (e) => runGlobalFilter(e.target.value));
+  document.addEventListener('click', (e) => { if (!e.target.closest('.tb-search')) $('searchDropdown').style.display = 'none'; });
+
+  // Reusable voice search recorder for both topbar & board search
+  let sRec = false, sMR = null, sChunks = [], sTargetInput = null, sBtn = null;
+  async function toggleSearchVoice(inputEl, btnEl, isBoardSearch = false) {
+    if (sRec) { sRec = false; sBtn?.classList.remove('recording'); if (sMR && sMR.state !== 'inactive') sMR.stop(); return; }
+    sTargetInput = inputEl; sBtn = btnEl;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      sMR = mr; sChunks = [];
+      mr.ondataavailable = (e) => { if (e.data.size > 0) sChunks.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const fd = new FormData();
+        fd.append('audio', new Blob(sChunks, { type: mr.mimeType || 'audio/webm' }), 's.webm');
+        const r = await fetch('/api/cockpit/transcribe', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (d.ok && d.query) {
+          sTargetInput.value = d.query;
+          if (isBoardSearch) renderBoardTable();
+          else runGlobalFilter(d.query);
+        }
+      };
+      mr.start(); sRec = true; btnEl.classList.add('recording');
+      setTimeout(() => { if (sRec) toggleSearchVoice(inputEl, btnEl, isBoardSearch); }, 8000);
+    } catch { alert('Microfono non disponibile.'); }
+  }
+  $('btnGlobalSearchMic').addEventListener('click', () => toggleSearchVoice($('globalSearch'), $('btnGlobalSearchMic'), false));
+  $('vbSearchMic').addEventListener('click', () => toggleSearchVoice($('vbSearch'), $('vbSearchMic'), true));
+
+  // ── 360° SUMMARY DRAWER ──
+  function closeSummary() { $('summaryDrawer').classList.remove('open'); }
+  $('btnCloseSummary').addEventListener('click', closeSummary);
+  $('summaryDrawer').addEventListener('click', (e) => { if (e.target === $('summaryDrawer')) closeSummary(); });
+
+  async function openSummary(boardId, itemId) {
+    $('summaryDrawer').classList.add('open');
+    $('drBody').innerHTML = `<div style="padding:32px;text-align:center;color:var(--muted);">Caricamento riepilogo completo 360°...</div>`;
+    const r = await fetch(`/api/cockpit/item-summary?board_id=${encodeURIComponent(boardId)}&item_id=${encodeURIComponent(itemId)}`);
+    const d = await r.json();
+    if (!r.ok || !d.ok) { $('drBody').innerHTML = `<div style="padding:20px;color:var(--amr-red);">${esc(d.error || 'Errore')}</div>`; return; }
+    const it = d.item;
+    state.drawerItem = it;
+    $('drBoard').textContent = it.board_name;
+    $('drCommessa').textContent = it.commessa || '#' + it.id;
+    $('drStatus').className = statusBadge(it.primary_status);
+    $('drStatus').textContent = it.primary_status || '—';
+    $('drTitle').textContent = it.name;
+    $('drSub').textContent = `Gruppo: ${it.group_title}${it.due_date ? ' • Consegna: ' + it.due_date : ''}`;
+    $('drMondayUrl').href = it.monday_url;
+
+    const cbHtml = (it.cross_boards || []).map((cb) => `
+      <button class="member-card" style="padding:8px 10px;${cb.is_current ? 'border-color:var(--blue);background:var(--blue-soft);' : ''}" data-cb-b="${esc(cb.board_id)}" data-cb-i="${esc(cb.item_id)}">
+        <div style="font-size:11.5px;font-weight:700;">${esc(cb.short)}</div>
+        <div style="margin-top:4px;"><span class="${statusBadge(cb.status)}">${esc(cb.status)}</span></div>
+      </button>
+    `).join('');
+
+    const filledHtml = (it.columns_filled || []).map((c) => `
+      <div class="kv-box">
+        <div class="kv-k">${esc(c.title)}</div>
+        <div class="kv-v">${c.type === 'status' ? `<span class="${statusBadge(c.text)}">${esc(c.text)}</span>` : esc(c.text)}</div>
+      </div>
+    `).join('');
+
+    const emptyHtml = (it.columns_empty || []).map((c) => `<div class="kv-box"><div class="kv-k">${esc(c.title)}</div><div class="kv-v" style="color:var(--muted);font-weight:400;">Vuoto</div></div>`).join('');
+
+    const assetsHtml = (it.assets || []).length ? `
+      <div>
+        <div class="sb-sec-lbl" style="padding:0;margin-bottom:6px;">File & Allegati (${it.assets.length})</div>
+        ${it.assets.map((a) => `<a href="${esc(a.url)}" target="_blank" class="btn" style="width:100%;justify-content:space-between;margin-bottom:6px;"><span>📎 ${esc(a.name)}</span><span class="badge">${esc(a.ext||'FILE')} ↗</span></a>`).join('')}
+      </div>
+    ` : '';
+
+    const updHtml = (it.updates || []).length ? `
+      <div>
+        <div class="sb-sec-lbl" style="padding:0;margin-bottom:6px;">Note & Aggiornamenti (${it.updates.length})</div>
+        ${it.updates.map((u) => `<div class="kv-box" style="margin-bottom:6px;"><div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;"><strong>${esc(u.author)}</strong><span class="mono">${esc(u.created_at)}</span></div><div style="font-size:12.5px;margin-top:4px;white-space:pre-line;">${esc(u.text)}</div></div>`).join('')}
+      </div>
+    ` : '';
+
+    $('drBody').innerHTML = `
+      <div>
+        <div class="sb-sec-lbl" style="padding:0;margin-bottom:6px;">Stato sui Reparti (${(it.cross_boards||[]).length})</div>
+        <div class="kv-grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));">${cbHtml}</div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div class="sb-sec-lbl" style="padding:0;margin:0;">Dati Compilati (${(it.columns_filled||[]).length})</div>
+          ${(it.columns_empty||[]).length ? `<button id="btnDrEmpty" class="btn-xs">Mostra vuoti (${it.columns_empty.length})</button>` : ''}
+        </div>
+        <div class="kv-grid">${filledHtml}</div>
+        <div id="drEmptyGrid" class="kv-grid" style="display:none;margin-top:8px;">${emptyHtml}</div>
+      </div>
+      ${assetsHtml}${updHtml}
+    `;
+    $('drBody').querySelectorAll('[data-cb-b]').forEach((b) => b.addEventListener('click', () => openSummary(b.dataset.cbB, b.dataset.cbI)));
+    $('btnDrEmpty')?.addEventListener('click', () => {
+      const g = $('drEmptyGrid'); g.style.display = g.style.display === 'none' ? 'grid' : 'none';
+    });
+  }
+
+  $('btnDrTime').addEventListener('click', () => { if (state.drawerItem) openTimeModal({ ...state.drawerItem, item_id: state.drawerItem.id }); });
+  $('btnDrVoice').addEventListener('click', () => { if (state.drawerItem) { const x = state.drawerItem; closeSummary(); openVoiceWithFocus({ id: x.id, item_id: x.id, name: x.name, board_id: x.board_id, board_name: x.board_name }); } });
+
+  // ── VOICE COMMANDER DRAWER ──
+  function openVoice() { $('voiceDrawer').classList.add('open'); }
+  function closeVoice() { $('voiceDrawer').classList.remove('open'); }
+  function openVoiceWithFocus(c) {
+    state.voiceFocus = { id: c.item_id || c.id, name: c.name, board_id: c.board_id, board_name: c.board_name || c.board_short };
+    $('vFocusLbl').innerHTML = `🎯 Focus: <strong>${esc(state.voiceFocus.name)}</strong> (${esc(state.voiceFocus.board_name)})`;
+    $('btnClearVFocus').style.display = 'inline-flex';
+    openVoice();
+  }
+  $('btnOpenVoice').addEventListener('click', openVoice);
+  $('btnHeroVoice').addEventListener('click', openVoice);
+  $('btnTeamVoice').addEventListener('click', openVoice);
+  $('vbVoiceBtn').addEventListener('click', openVoice);
+  $('btnCloseVoice').addEventListener('click', closeVoice);
+  $('voiceDrawer').addEventListener('click', (e) => { if (e.target === $('voiceDrawer')) closeVoice(); });
+  $('btnClearVFocus').addEventListener('click', () => {
+    state.voiceFocus = null;
+    $('vFocusLbl').textContent = 'Modalità Globale: parla di qualsiasi commessa sulle tue schede NEW';
+    $('btnClearVFocus').style.display = 'none';
+  });
+
+  let vRec = false, vMR = null, vChunks = [], vSec = 0, vTimer = null;
+  $('vMicBtn').addEventListener('click', async () => {
+    if (vRec) {
+      vRec = false; clearInterval(vTimer); $('vMicBtn').classList.remove('recording');
+      $('vMicStatus').textContent = 'Elaborazione con Gemini...';
+      if (vMR && vMR.state !== 'inactive') vMR.stop();
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeOpts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-      const chosenMime = mimeOpts.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-      const mr = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
-      state.mediaRecorder = mr;
-      state.audioChunks = [];
-      mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) state.audioChunks.push(e.data); };
+      const mr = new MediaRecorder(stream);
+      vMR = mr; vChunks = []; vSec = 0;
+      mr.ondataavailable = (e) => { if (e.data.size > 0) vChunks.push(e.data); };
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(state.audioChunks, { type: mr.mimeType || 'audio/webm' });
-        await sendAudioCommand(blob);
+        const fd = new FormData();
+        fd.append('audio', new Blob(vChunks, { type: mr.mimeType || 'audio/webm' }), 'cmd.webm');
+        if (state.voiceFocus) { fd.append('active_board_id', state.voiceFocus.board_id); fd.append('active_item_id', state.voiceFocus.id); }
+        const r = await fetch('/api/cockpit/plan', { method: 'POST', body: fd });
+        $('vMicStatus').textContent = 'Tocca per parlare';
+        renderVoicePlan(await r.json());
       };
-      mr.start();
-      state.recording = true;
-      state.recSeconds = 0;
-      $('micBtn').classList.add('recording');
-      $('micStatus').textContent = 'Registrazione in corso... 0s (tocca per inviare)';
-      state.recTimer = setInterval(() => {
-        state.recSeconds++;
-        $('micStatus').textContent = `Registrazione in corso... ${state.recSeconds}s (tocca per inviare)`;
-        if (state.recSeconds >= 45) stopRecording();
-      }, 1000);
-    } catch (e) {
-      $('micStatus').textContent = 'Microfono non disponibile — usa il campo testo qui sotto';
-    }
-  }
+      mr.start(); vRec = true; $('vMicBtn').classList.add('recording');
+      $('vMicStatus').textContent = 'Ascolto... 0s (tocca per inviare)';
+      vTimer = setInterval(() => { vSec++; $('vMicStatus').textContent = `Ascolto... ${vSec}s (tocca per inviare)`; }, 1000);
+    } catch { $('vMicStatus').textContent = 'Microfono non disponibile — scrivi qui sotto'; }
+  });
 
-  function stopRecording() {
-    if (!state.recording) return;
-    state.recording = false;
-    clearInterval(state.recTimer);
-    $('micBtn').classList.remove('recording');
-    $('micStatus').textContent = 'Elaborazione audio con Gemini...';
-    if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
-      state.mediaRecorder.stop();
-    }
-  }
-
-  $('micBtn').addEventListener('click', toggleRecording);
-
-  async function sendAudioCommand(blob) {
-    const fd = new FormData();
-    fd.append('audio', blob, 'comando.webm');
-    if (state.focusItem) {
-      fd.append('active_board_id', state.focusItem.board_id);
-      fd.append('active_item_id', state.focusItem.id);
-    } else if (state.activeBoardId) {
-      fd.append('active_board_id', state.activeBoardId);
-    }
-    try {
-      const r = await fetch('/api/cockpit/plan', { method: 'POST', body: fd });
-      const d = await r.json();
-      $('micStatus').textContent = 'Tocca per parlare';
-      renderPlanResult(d);
-    } catch (e) {
-      $('micStatus').textContent = 'Errore invio audio. Riprova.';
-    }
-  }
-
-  async function sendTextCommand(overrideText = null, overrideBoard = null, overrideItem = null) {
-    const text = (overrideText ?? $('textCmdInput').value).trim();
+  async function sendVoiceText(overrideTxt = null, ovB = null, ovI = null) {
+    const text = (overrideTxt ?? $('vTextInput').value).trim();
     if (!text) return;
-    $('micStatus').textContent = 'Analisi comando con AI...';
-    $('btnSendText').disabled = true;
+    $('btnVSendText').disabled = true; $('vMicStatus').textContent = 'Analisi AI...';
     try {
-      const body = {
-        text,
-        active_board_id: overrideBoard || (state.focusItem ? state.focusItem.board_id : state.activeBoardId),
-        active_item_id: overrideItem || (state.focusItem ? state.focusItem.id : ''),
-      };
       const r = await fetch('/api/cockpit/plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          text,
+          active_board_id: ovB || state.voiceFocus?.board_id || state.activeBoardId,
+          active_item_id: ovI || state.voiceFocus?.id || '',
+        })
       });
-      const d = await r.json();
-      renderPlanResult(d);
-    } catch (e) {
-      renderPlanResult({ ok: false, error: 'Errore di rete durante analisi comando.' });
-    } finally {
-      $('micStatus').textContent = 'Tocca per parlare';
-      $('btnSendText').disabled = false;
-    }
+      renderVoicePlan(await r.json());
+    } finally { $('btnVSendText').disabled = false; $('vMicStatus').textContent = 'Tocca per parlare'; }
   }
+  $('btnVSendText').addEventListener('click', () => sendVoiceText());
+  $('vTextInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendVoiceText(); });
 
-  $('btnSendText').addEventListener('click', () => sendTextCommand());
-  $('textCmdInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTextCommand(); });
-
-  // ── RENDER PREVIEW / QUERY / CLARIFY ──
-  function renderPlanResult(d) {
-    const zone = $('resultZone');
-    zone.style.display = 'block';
-    state.pendingToken = null;
-
-    if (!d.ok) {
-      zone.innerHTML = `<div class="preview-card" style="border-color:rgba(239,68,68,0.45);">
-        <div style="font-weight:700;color:#FCA5A5;">Impossibile elaborare il comando</div>
-        <p style="margin-top:6px;color:var(--muted);">${esc(d.error || 'Errore sconosciuto')}</p>
-      </div>`;
-      return;
-    }
-
-    const transHtml = `
-      <div class="transcript-box">
-        <div style="font-size:10.5px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em;">Comando rilevato (${esc((d.language || 'it').toUpperCase())})</div>
-        <div style="margin-top:3px;font-weight:500;">“${esc(d.italian_translation || d.transcription)}”</div>
-        ${d.transcription && d.transcription !== d.italian_translation ? `<div class="transcript-ar">${esc(d.transcription)}</div>` : ''}
-      </div>
-    `;
-
-    // 1. QUERY (Lettura)
+  function renderVoicePlan(d) {
+    const z = $('vResultZone'); z.style.display = 'block'; state.pendingToken = null;
+    if (!d.ok) { z.innerHTML = `<div class="card" style="padding:14px;border-color:var(--amr-red);color:var(--amr-red);">${esc(d.error || 'Errore')}</div>`; return; }
+    const tr = `<div style="padding:8px 10px;border-radius:8px;background:var(--surface-2);font-size:12px;margin-bottom:10px;"><strong>“${esc(d.italian_translation || d.transcription)}”</strong></div>`;
     if (d.intent === 'query') {
-      const itemsHtml = (d.matched_items || []).map((m) => `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-top:6px;">
-          <div style="min-width:0;">
-            <div style="font-weight:600;color:#fff;font-size:12.5px;">${esc(m.name)}</div>
-            <div style="font-size:11px;color:var(--muted);">${esc(m.board_name)} ${m.commessa ? '• ' + esc(m.commessa) : ''}</div>
-          </div>
-          <a href="${esc(m.monday_url)}" target="_blank" class="btn" style="min-height:28px;font-size:11px;">Apri ↗</a>
-        </div>
-      `).join('');
-      zone.innerHTML = `<div class="preview-card">
-        ${transHtml}
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--blue);margin-bottom:6px;">Risposta in lettura (nessuna modifica)</div>
-        <div style="font-size:13.5px;color:#fff;white-space:pre-line;">${esc(d.answer_it || d.summary_it)}</div>
-        ${d.answer_ar ? `<div class="transcript-ar" style="margin-top:10px;">${esc(d.answer_ar)}</div>` : ''}
-        ${itemsHtml}
-      </div>`;
+      z.innerHTML = `<div class="card" style="padding:14px;">${tr}<div style="font-size:13px;white-space:pre-line;">${esc(d.answer_it || d.summary_it)}</div>${d.answer_ar ? `<div style="direction:rtl;text-align:right;margin-top:8px;color:var(--blue);">${esc(d.answer_ar)}</div>` : ''}</div>`;
       return;
     }
-
-    // 2. CLARIFY (Disambiguazione)
     if (d.intent === 'clarify') {
-      const candsHtml = (d.candidates || []).map((c, idx) => `
-        <button class="btn" data-cidx="${idx}" style="width:100%;justify-content:space-between;margin-top:6px;">
-          <span>${esc(c.name)} <span style="color:var(--muted);font-weight:400;">(${esc(c.board_name)})</span></span>
-          <span class="mono" style="font-size:11px;color:var(--muted);">${esc(c.commessa || '#' + c.item_id)}</span>
-        </button>
-      `).join('');
-      zone.innerHTML = `<div class="preview-card" style="border-color:rgba(245,158,11,0.45);">
-        ${transHtml}
-        <div style="font-weight:700;color:#FCD34D;">Serve un chiarimento</div>
-        <p style="margin-top:6px;color:#E2E8F0;">${esc(d.answer_it || d.summary_it)}</p>
-        ${candsHtml}
-      </div>`;
-      (d.candidates || []).forEach((c, idx) => {
-        const btn = zone.querySelector(`[data-cidx="${idx}"]`);
-        if (btn) btn.addEventListener('click', () => sendTextCommand(d.italian_translation, c.board_id, c.item_id));
-      });
+      z.innerHTML = `<div class="card" style="padding:14px;">${tr}<div style="font-weight:700;color:var(--amber);">Chiarimento</div><p style="margin-top:4px;">${esc(d.answer_it || d.summary_it)}</p></div>`;
       return;
     }
-
-    // 3. UPDATE / CREATE (Anteprima + Conferma 1-Tap)
     state.pendingToken = d.action_token;
-    const actionsHtml = (d.actions || []).map((act) => {
-      const rows = (act.changes || []).map((ch) => `
-        <tr>
-          <td style="width:26px;"><input type="checkbox" class="ch-box" value="${esc(ch.change_id)}" checked></td>
-          <td style="font-weight:600;color:#fff;">${esc(ch.column_title)}</td>
-          <td class="diff-before">${esc(ch.before)}</td>
-          <td class="diff-after">${esc(ch.after)}</td>
-        </tr>
-      `).join('');
-      return `
-        <div style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);margin-top:10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div>
-              <span class="badge ${act.action_type === 'create' ? 'badge-ok' : 'badge-warn'}">${act.action_type === 'create' ? 'NUOVA COMMESSA' : 'MODIFICA'}</span>
-              <strong style="margin-left:6px;color:#fff;">${esc(act.item_name)}</strong>
-            </div>
-            <span class="mono" style="font-size:11px;color:var(--muted);">${esc(act.board_name)} ${act.commessa ? '• ' + esc(act.commessa) : ''}</span>
-          </div>
-          ${rows ? `
-            <table class="diff-table">
-              <thead><tr><th></th><th>Colonna</th><th>Prima</th><th>Dopo</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
-          ` : ''}
-          ${act.move_to_group_title ? `<div style="font-size:12px;color:#BAE6FD;margin-top:6px;">📂 Sposta nel gruppo: <strong>${esc(act.move_to_group_title)}</strong></div>` : ''}
-          ${act.rename_to ? `<div style="font-size:12px;color:#BAE6FD;margin-top:6px;">✏️ Rinomina in: <strong>${esc(act.rename_to)}</strong></div>` : ''}
-          ${act.comment ? `<div style="font-size:12px;color:#CBD5E1;margin-top:6px;">💬 Nota: <em>${esc(act.comment)}</em></div>` : ''}
-        </div>
-      `;
-    }).join('');
-
-    const warnHtml = (d.warnings || []).length
-      ? `<div style="margin-top:8px;font-size:11.5px;color:#FCD34D;">⚠️ ${esc(d.warnings.join(' • '))}</div>`
-      : '';
-
-    zone.innerHTML = `<div class="preview-card">
-      ${transHtml}
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#6EE7B7;">Anteprima di sicurezza • Verifica prima di confermare</div>
-      <div style="font-size:13px;color:#E2E8F0;margin-top:4px;">${esc(d.summary_it)}</div>
-      ${actionsHtml}
-      ${warnHtml}
-      <div class="confirm-bar">
-        <button class="btn" id="btnCancelPlan">Annulla</button>
-        <button class="btn btn-green" id="btnConfirmPlan">✓ Conferma e Applica su Monday</button>
-      </div>
-    </div>`;
-
-    $('btnCancelPlan').addEventListener('click', () => {
-      state.pendingToken = null;
-      zone.style.display = 'none';
-    });
-    $('btnConfirmPlan').addEventListener('click', confirmPendingPlan);
-  }
-
-  async function confirmPendingPlan() {
-    if (!state.pendingToken) return;
-    const btn = $('btnConfirmPlan');
-    btn.disabled = true;
-    btn.textContent = 'Applicazione su Monday...';
-    const selectedIds = Array.from(document.querySelectorAll('.ch-box:checked')).map((el) => el.value);
-    try {
-      const r = await fetch('/api/cockpit/confirm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action_token: state.pendingToken, selected_change_ids: selectedIds }),
-      });
-      const d = await r.json();
-      state.pendingToken = null;
-      if (d.ok || d.partial) {
-        const lines = (d.executed || []).map((ex) => `
-          <div style="margin-top:8px;padding:10px;border-radius:8px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <strong style="color:#6EE7B7;">✓ ${esc(ex.item_name)} (${esc(ex.board_name)})</strong>
-              <a href="${esc(ex.monday_url)}" target="_blank" class="btn" style="min-height:26px;font-size:11px;">Apri ↗</a>
-            </div>
-            <div style="font-size:12px;color:#E2E8F0;margin-top:4px;">${esc((ex.applied || []).join(' • '))}</div>
-          </div>
-        `).join('');
-        $('resultZone').innerHTML = `<div class="preview-card" style="border-color:rgba(16,185,129,0.5);">
-          <div style="font-weight:700;color:#6EE7B7;">${esc(d.message)}</div>
-          ${lines}
-        </div>`;
-        (d.executed || []).forEach((ex) => {
-          state.history.unshift({ ...ex, ts: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) });
-        });
-        renderHistory();
-        $('textCmdInput').value = '';
-        await switchBoard(state.activeBoardId, true);
-      } else {
-        $('resultZone').innerHTML = `<div class="preview-card" style="border-color:rgba(239,68,68,0.5);">
-          <div style="font-weight:700;color:#FCA5A5;">Errore applicazione</div>
-          <p style="margin-top:6px;color:var(--muted);">${esc(d.error || (d.errors || []).join(' | '))}</p>
-        </div>`;
-      }
-    } catch (e) {
-      btn.disabled = false;
-      btn.textContent = '✓ Conferma e Applica su Monday';
-    }
-  }
-
-  function renderHistory() {
-    $('histCount').textContent = `${state.history.length} confermate`;
-    const wrap = $('historyList');
-    if (!state.history.length) return;
-    wrap.innerHTML = state.history.slice(0, 20).map((h) => `
-      <div class="hist-item">
-        <div style="display:flex;justify-content:space-between;gap:8px;">
-          <strong style="color:#fff;">${esc(h.item_name)}</strong>
-          <span class="mono" style="color:var(--muted);">${esc(h.ts)}</span>
-        </div>
-        <div style="color:#6EE7B7;margin-top:2px;">${esc(h.board_name)} • ${esc((h.applied || []).join(', '))}</div>
+    const acts = (d.actions || []).map((a) => `
+      <div style="margin-top:8px;padding:10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">
+        <div><span class="tag-pill tag-blue">${esc(a.board_name)}</span> <strong style="margin-left:6px;">${esc(a.item_name)}</strong></div>
+        <table class="diff-table"><thead><tr><th></th><th>Colonna</th><th>Prima</th><th>Dopo</th></tr></thead><tbody>
+          ${(a.changes || []).map((c) => `<tr><td><input type="checkbox" class="vch" value="${esc(c.change_id)}" checked></td><td><strong>${esc(c.column_title)}</strong></td><td style="color:var(--muted);text-decoration:line-through;">${esc(c.before)}</td><td style="color:var(--green);font-weight:700;">${esc(c.after)}</td></tr>`).join('')}
+        </tbody></table>
+        ${a.comment ? `<div style="font-size:12px;color:var(--muted);">💬 ${esc(a.comment)}</div>` : ''}
       </div>
     `).join('');
+    z.innerHTML = `<div class="card" style="padding:14px;border-color:var(--blue);">${tr}<div style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;">Anteprima 1-Tap • Conferma prima di scrivere</div>${acts}<div style="display:flex;gap:8px;margin-top:12px;"><button class="btn" id="btnVCancel" style="flex:1;">Annulla</button><button class="btn btn-green" id="btnVConfirm" style="flex:2;">✓ Conferma su Monday</button></div></div>`;
+    $('btnVCancel').addEventListener('click', () => { state.pendingToken = null; z.style.display = 'none'; });
+    $('btnVConfirm').addEventListener('click', async () => {
+      const ids = Array.from(document.querySelectorAll('.vch:checked')).map((el) => el.value);
+      $('btnVConfirm').disabled = true; $('btnVConfirm').textContent = 'Salvataggio...';
+      const r = await fetch('/api/cockpit/confirm', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ action_token: state.pendingToken, selected_change_ids: ids })
+      });
+      const res = await r.json();
+      if (res.ok) {
+        (res.executed || []).forEach((ex) => pushHistory(ex.item_name, ex.board_name, (ex.applied || []).join(' • ')));
+        z.innerHTML = `<div class="card" style="padding:14px;border-color:var(--green);color:var(--green);font-weight:700;">✓ ${esc(res.message)}</div>`;
+        $('vTextInput').value = '';
+        await loadTodayHub(true);
+      } else { z.innerHTML = `<div class="card" style="padding:14px;color:var(--amr-red);">${esc(res.error || 'Errore')}</div>`; }
+    });
   }
 
-  // ── MOBILE TABS ──
-  function setMobileTab(tab) {
-    document.body.dataset.mtab = tab;
-    document.querySelectorAll('.mnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
+  function pushHistory(name, board, msg) {
+    state.history.unshift({ name, board, msg, ts: new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}) });
+    $('vHistCnt').textContent = state.history.length;
+    $('vHistList').innerHTML = state.history.slice(0, 15).map((h) => `<div style="padding:6px 0;border-bottom:1px solid var(--border);"><strong style="color:var(--text);">${esc(h.name)}</strong> <span class="mono" style="float:right;">${esc(h.ts)}</span><div style="color:var(--green);">${esc(h.board)} • ${esc(h.msg)}</div></div>`).join('');
   }
-  document.querySelectorAll('.mnav-btn').forEach((b) => b.addEventListener('click', () => setMobileTab(b.dataset.mtab)));
 
-  // Boot
-  tryAutoBootstrap();
+  // ── TIME LOG MODAL ──
+  const PHASES_BY_BOARD = {
+    '5086546323': [{id:'pantografo',label:'Pantografo'},{id:'taglierina',label:'Taglierina'},{id:'frese',label:'Frese e Assemblaggio'},{id:'imballo',label:'Assemblaggio e Imballo'},{id:'generale',label:'Stato Reparto Taglio/Fresa'}],
+    '5088215890': [{id:'resine',label:'Resine'},{id:'carteggiatura',label:'Carteggiatura'},{id:'colore',label:'Colore / Finitura'},{id:'cantiere',label:'Cantieri / Installazioni'},{id:'generale',label:'Stato Reparto Finiture'}],
+    '5089194104': [{id:'disegno',label:'Disegno / Bozza CAD'},{id:'esecutivo',label:'Disegno Esecutivo'}],
+    '5110293635': [{id:'cq',label:'Controllo Qualità'},{id:'imballaggio',label:'Imballaggio'}],
+    '5110293640': [{id:'consegna',label:'Spedizione / Consegna'}],
+    '2136092569': [{id:'generale',label:'Avanzamento Commessa'}],
+  };
+  let tmTarget = null;
+  function openTimeModal(card = null) {
+    tmTarget = card;
+    if (card) {
+      $('tmItemPickerWrap').style.display = 'none';
+      $('tmSub').textContent = `${card.name} • ${card.board_name || card.board_short || ''}`;
+      const ph = card.phases || PHASES_BY_BOARD[card.board_id] || [{id:'generale',label:'Lavorazione'}];
+      $('tmPhaseSel').innerHTML = ph.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+    } else {
+      $('tmItemPickerWrap').style.display = 'block';
+      $('tmSub').textContent = 'Seleziona commessa, fase e durata lavorata';
+      const open = state.today?.all_open_tasks || [];
+      $('tmItemSel').innerHTML = open.map((c) => `<option value="${esc(c.board_id)}|${esc(c.item_id)}">${esc(c.name)} (${esc(c.board_short)})</option>`).join('');
+      const syncPh = () => {
+        const [bid] = ($('tmItemSel').value || '|').split('|');
+        const ph = PHASES_BY_BOARD[bid] || [{id:'generale',label:'Lavorazione'}];
+        $('tmPhaseSel').innerHTML = ph.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+      };
+      $('tmItemSel').onchange = syncPh; syncPh();
+    }
+    $('tmHours').value = 0; $('tmMins').value = 30; $('tmNote').value = ''; $('tmFeedback').textContent = '';
+    $('timeModal').classList.add('open');
+  }
+  function closeTimeModal() { $('timeModal').classList.remove('open'); }
+  $('btnHeroLogTime').addEventListener('click', () => openTimeModal(null));
+  $('btnHoursNew').addEventListener('click', () => openTimeModal(null));
+  $('btnCloseTM').addEventListener('click', closeTimeModal);
+  $('btnCancelTM').addEventListener('click', closeTimeModal);
+  $('timeModal').addEventListener('click', (e) => { if (e.target === $('timeModal')) closeTimeModal(); });
+  document.querySelectorAll('.qmin-btn').forEach((b) => b.addEventListener('click', () => {
+    const tot = (parseInt($('tmHours').value||'0',10)*60) + parseInt($('tmMins').value||'0',10) + parseInt(b.dataset.addm,10);
+    $('tmHours').value = Math.floor(tot / 60); $('tmMins').value = tot % 60;
+  }));
+  $('btnSaveTM').addEventListener('click', async () => {
+    let bid, iid, nm;
+    if (tmTarget) { bid = tmTarget.board_id; iid = tmTarget.item_id || tmTarget.id; nm = tmTarget.name; }
+    else { [bid, iid] = ($('tmItemSel').value || '|').split('|'); nm = $('tmItemSel').selectedOptions[0]?.textContent || 'Commessa'; }
+    const mins = (parseInt($('tmHours').value||'0',10)*60) + parseInt($('tmMins').value||'0',10);
+    if (!bid || !iid || mins <= 0) { $('tmFeedback').style.color = 'var(--amr-red)'; $('tmFeedback').textContent = 'Seleziona commessa e durata > 0.'; return; }
+    $('btnSaveTM').disabled = true;
+    try {
+      const r = await fetch('/api/cockpit/log-time', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ board_id: bid, item_id: iid, phase_id: $('tmPhaseSel').value, minutes: mins, note: $('tmNote').value })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        $('tmFeedback').style.color = 'var(--green)';
+        $('tmFeedback').textContent = '✓ ' + d.message + (d.gp_total ? ` (Totale commessa: ${d.gp_total})` : '');
+        pushHistory(d.item_name || nm, 'Tempo', d.message);
+        setTimeout(async () => { closeTimeModal(); await loadTodayHub(true); }, 650);
+      } else { $('tmFeedback').style.color = 'var(--amr-red)'; $('tmFeedback').textContent = d.error || 'Errore'; }
+    } finally { $('btnSaveTM').disabled = false; }
+  });
+
+  $('btnRefreshAll').addEventListener('click', async () => {
+    await loadTodayHub(true);
+    if (state.activeNav === 'team') await loadTeamOverview(true);
+    if (state.activeNav.startsWith('board:')) await loadSingleBoard(state.activeNav.split(':')[1], true);
+  });
+
+  tryAutoLogin();
 })();
 </script>
 </body>

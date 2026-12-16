@@ -474,6 +474,98 @@ def api_cockpit_confirm():
     return jsonify(res), 200
 
 
+@app.route("/api/cockpit/my-tasks", methods=["GET"])
+def api_cockpit_my_tasks():
+    """Restituisce i compiti assegnati al dipendente loggato + commesse aperte del reparto."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+    force = request.args.get("force") == "1"
+    return jsonify(voice_cockpit_engine.get_my_tasks(u, force=force)), 200
+
+
+@app.route("/api/cockpit/today", methods=["GET"])
+def api_cockpit_today():
+    """Hub unificato 'Oggi — AMR OS' (compiti, scadenze, commesse attenzione, albero sidebar)."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+    force = request.args.get("force") == "1"
+    return jsonify(voice_cockpit_engine.get_today_hub(u, force=force)), 200
+
+
+@app.route("/api/cockpit/team-overview", methods=["GET"])
+def api_cockpit_team_overview():
+    """Cabina di regia squadra e carichi lavoro (solo Maurizio, Gary, Massimo, Alessandro, Riccardo)."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+    if not voice_cockpit_engine.can_user_organize(u):
+        return jsonify({"ok": False, "error": "Accesso riservato a Maurizio Nordio e Direzione."}), 403
+    force = request.args.get("force") == "1"
+    return jsonify(voice_cockpit_engine.get_team_overview(u, force=force)), 200
+
+
+@app.route("/api/cockpit/assign-task", methods=["POST"])
+def api_cockpit_assign_task():
+    """Assegna operatori, fase e istruzioni a una commessa (solo Organizer)."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+    if not voice_cockpit_engine.can_user_organize(u):
+        return jsonify({"ok": False, "error": "Solo Maurizio, Gary, Massimo e Alessandro possono organizzare la squadra."}), 403
+    d = request.get_json(silent=True) or {}
+    res = voice_cockpit_engine.assign_team_task(
+        organizer=u,
+        board_id=d.get("board_id", ""),
+        item_id=d.get("item_id", ""),
+        assignees=d.get("assignees") or [],
+        phase_id=d.get("phase_id", ""),
+        instructions=d.get("instructions", ""),
+        priority=d.get("priority", ""),
+        timeline_from=d.get("timeline_from", ""),
+        timeline_to=d.get("timeline_to", ""),
+        auto_start=bool(d.get("auto_start", False)),
+    )
+    return jsonify(res), (200 if res.get("ok") else 400)
+
+
+@app.route("/api/cockpit/log-time", methods=["POST"])
+def api_cockpit_log_time():
+    """Registra tempo lavorato su una commessa/fase (con somma automatica + rollup GP NEW)."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+    d = request.get_json(silent=True) or {}
+    res = voice_cockpit_engine.log_work_time(
+        user=u,
+        board_id=d.get("board_id", ""),
+        item_id=d.get("item_id", ""),
+        minutes=d.get("minutes", 0),
+        phase_id=d.get("phase_id", ""),
+        note=d.get("note", ""),
+    )
+    return jsonify(res), (200 if res.get("ok") else 400)
+
+
+@app.route("/api/cockpit/task-status", methods=["POST"])
+def api_cockpit_task_status():
+    """Aggiorna rapidamente stato fase (start/done/blocked) dalla vista 'I Miei Compiti'."""
+    u = _get_cockpit_user()
+    if not u:
+        return jsonify({"ok": False, "auth_required": True, "error": "Inserisci il PIN aziendale."}), 401
+    d = request.get_json(silent=True) or {}
+    res = voice_cockpit_engine.quick_task_status(
+        user=u,
+        board_id=d.get("board_id", ""),
+        item_id=d.get("item_id", ""),
+        phase_id=d.get("phase_id", ""),
+        action=d.get("action", ""),
+        note=d.get("note", ""),
+    )
+    return jsonify(res), (200 if res.get("ok") else 400)
+
+
 @app.route("/timbrature", methods=["GET"])
 @app.route("/presenze", methods=["GET"])
 def timbrature_view():

@@ -208,6 +208,125 @@ COMMERCIAL_ALLOWED_EMAILS = {
     "riccardo.g@zaffiroweb.com",
 }
 
+# Organizer autorizzati a organizzare squadra, assegnare compiti e gestire carichi in produzione:
+# Maurizio Nordio (Capo Produzione), Gary Innocente, Massimo Recchia, Alessandro Recchia + Riccardo Gazzola
+ORGANIZER_EMAILS = {
+    "produzione@amrrecchia.it",      # Maurizio Nordio (4682)
+    "ordini@amrrecchia.it",          # Gary Innocente (6198)
+    "info@amrrecchia.it",            # Massimo Recchia (9276)
+    "amministrazione@amrrecchia.it", # Alessandro Recchia (4921)
+    "riccardo.g@zaffiroweb.com",     # Riccardo Gazzola (8359)
+}
+
+TEAM_DIRECTORY = [
+    {"label": "Giovanni Fregona", "name": "Giovanni Fregona", "department": "Taglio e Fresa", "aliases": ["giovanni", "giovi", "fregona"], "monday_id": None},
+    {"label": "Mauro Piccolotto", "name": "Mauro Piccolotto", "department": "Taglio e Fresa", "aliases": ["mauro", "piccolotto"], "monday_id": None},
+    {"label": "Mohammed Draij (Momo)", "name": "Mohammed Draij", "department": "Taglio e Fresa", "aliases": ["momo", "mohammed", "draij"], "monday_id": None},
+    {"label": "Jamal Sriti", "name": "Jamal Sriti", "department": "Verniciatura / Finiture", "aliases": ["jamal", "sriti"], "monday_id": "78744209"},
+    {"label": "Francesca Semenzin", "name": "Francesca Semenzin", "department": "Finiture", "aliases": ["francesca", "semenzin"], "monday_id": None},
+    {"label": "Antonio Ambrosino", "name": "Antonio Ambrosino", "department": "HSE & Sicurezza", "aliases": ["antonio", "ambrosino"], "monday_id": "78115008"},
+    {"label": "3D Team AMR", "name": "3D Team AMR", "department": "Progettazione 3D", "aliases": ["3d", "andrea", "marchetto", "disegnatore"], "monday_id": "71533963"},
+    {"label": "Maurizio Nordio", "name": "Maurizio Nordio", "department": "Capo Produzione", "aliases": ["maurizio", "nordio"], "monday_id": "71533503"},
+    {"label": "Gary Innocente", "name": "Gary Innocente", "department": "Commerciale", "aliases": ["gary", "innocente"], "monday_id": "71489364"},
+    {"label": "Massimo Recchia", "name": "Massimo Recchia", "department": "Commerciale", "aliases": ["massimo"], "monday_id": "71533482"},
+    {"label": "Alessandro Recchia", "name": "Alessandro Recchia", "department": "Amministrazione", "aliases": ["alessandro", "ale"], "monday_id": "71478506"},
+    {"label": "Riccardo Gazzola", "name": "Riccardo Gazzola", "department": "Digital & CQ", "aliases": ["riccardo", "gazzola"], "monday_id": "71533914"},
+]
+
+# Configurazione operativa delle 6 schede NEW per Assegnazione Compiti & Tempi di Lavoro
+BOARD_WORK_CONFIG: dict[str, dict] = {
+    "5089194104": {
+        "board_name": "PROGETTAZIONE NEW",
+        "short": "Progettazione",
+        "assignees_col": "dropdown_mma3bzdv",
+        "instructions_col": "long_text_mma3f5jg",
+        "time_total_col": "text_mma3g42t",
+        "priority_col": "color_mma3z3j1",
+        "timeline_col": None,
+        "phases": [
+            {"id": "disegno", "label": "Disegno / Bozza CAD", "status_col": "color_mkrm1ccx", "time_col": "text_mma3g42t", "people_col": "person", "start_label": "In corso", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "esecutivo", "label": "Disegno Esecutivo", "status_col": "color_mkrmmwmw", "time_col": "text_mma3g42t", "people_col": "multiple_person_mma3byag", "start_label": "In corso", "done_label": "Esecutivo Ok", "blocked_label": "Da Revisionare"},
+        ],
+    },
+    "2136092569": {
+        "board_name": "GESTIONE PROGETTI NEW",
+        "short": "Gestione Progetti",
+        "assignees_col": "dropdown_mma3fd3a",
+        "instructions_col": "long_text_mma3dnte",
+        "time_total_col": "text_mma3v7cn",
+        "priority_col": "color_mknssm0t",
+        "timeline_col": "timerange_mkvkv498",
+        "phases": [
+            {"id": "generale", "label": "Avanzamento Commessa", "status_col": "color_mm45raj9", "time_col": "text_mma3v7cn", "people_col": "multiple_person_mknmf28d", "start_label": "In corso", "done_label": "Fatto", "blocked_label": "Bloccato"},
+        ],
+    },
+    "5086546323": {
+        "board_name": "TAGLIO E FRESA",
+        "short": "Taglio & Fresa",
+        "assignees_col": "dropdown_mma38brt",
+        "instructions_col": "long_text_mma3t74g",
+        "time_total_col": "text_mma39yk9",
+        "priority_col": "color_mkwqwf0x",
+        "timeline_col": "timerange_mkwqbb63",
+        "phases": [
+            {"id": "generale", "label": "Stato Reparto Taglio/Fresa", "status_col": "color_mkwq254a", "time_col": "text_mma39yk9", "people_col": "multiple_person_mky7ybzt", "start_label": "In produzione", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "pantografo", "label": "Pantografo", "status_col": "color_mm6wbsx6", "time_col": "text_mm6wgnhe", "people_col": "multiple_person_mm6wp87z", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "taglierina", "label": "Taglierina", "status_col": "color_mm6wgk9e", "time_col": "text_mm6werzq", "people_col": "multiple_person_mm6wmx06", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "frese", "label": "Frese e Assemblaggio", "status_col": "color_mm6wjwvr", "time_col": "text_mm6wfxj8", "people_col": "multiple_person_mm6wz2r8", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "imballo", "label": "Assemblaggio e Imballo", "status_col": "color_mm6w81nf", "time_col": "text_mm6w9vp7", "people_col": "multiple_person_mm6wtanf", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+        ],
+    },
+    "5088215890": {
+        "board_name": "FINITURE",
+        "short": "Finiture",
+        "assignees_col": "dropdown_mma3ffmf",
+        "instructions_col": "long_text_mma3dhkx",
+        "time_total_col": "text_mma3n3k2",
+        "priority_col": "color_mkwqwf0x",
+        "timeline_col": "timerange_mkwqbb63",
+        "phases": [
+            {"id": "generale", "label": "Stato Reparto Finiture", "status_col": "color_mkwq254a", "time_col": "text_mma3n3k2", "people_col": "multiple_person_mkwqyj4v", "start_label": "In produzione", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "resine", "label": "Resine", "status_col": "color_mm6w7av0", "time_col": "text_mm6wa1rk", "people_col": "multiple_person_mm6wnwfp", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "carteggiatura", "label": "Carteggiatura", "status_col": "color_mm6w4v44", "time_col": "text_mm6w8jdw", "people_col": "multiple_person_mm6w2dmw", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "colore", "label": "Colore / Finitura", "status_col": "color_mm6wztyf", "time_col": "text_mm6wpeck", "people_col": "multiple_person_mm6wk5zj", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+            {"id": "cantiere", "label": "Cantieri / Installazioni", "status_col": "color_mm6wve59", "time_col": "text_mm6w293y", "people_col": "multiple_person_mm6wky4f", "start_label": "In svolgimento", "done_label": "Fatto", "blocked_label": "Bloccato"},
+        ],
+    },
+    "5110293635": {
+        "board_name": "CQ & IMBALLAGGIO",
+        "short": "CQ & Imballo",
+        "assignees_col": "dropdown_mma3k5dw",
+        "instructions_col": "long_text_mma3xrw4",
+        "time_total_col": "text_mma3pmvh",
+        "priority_col": "color_mma26qq4",
+        "timeline_col": None,
+        "phases": [
+            {"id": "cq", "label": "Controllo Qualità", "status_col": "color_mma2b1z4", "time_col": "text_mma3pmvh", "people_col": "multiple_person_mma2c94z", "start_label": "IN CORSO", "done_label": "APPROVATO", "blocked_label": "DA REVISIONARE"},
+            {"id": "imballaggio", "label": "Imballaggio", "status_col": "color_mma2ewt0", "time_col": "text_mma3pmvh", "people_col": "multiple_person_mma2c94z", "start_label": "IN CORSO", "done_label": "IMBALLATO", "blocked_label": "DA FARE"},
+        ],
+    },
+    "5110293640": {
+        "board_name": "LOGISTICA NEW",
+        "short": "Logistica",
+        "assignees_col": "dropdown_mma3jwqr",
+        "instructions_col": "long_text_mma327ec",
+        "time_total_col": "text_mma394fp",
+        "priority_col": None,
+        "timeline_col": None,
+        "phases": [
+            {"id": "consegna", "label": "Spedizione / Consegna", "status_col": "color_mma2tsaw", "time_col": "text_mma394fp", "people_col": None, "start_label": "Spedito / In Transito", "done_label": "Consegnato", "blocked_label": "Bloccato"},
+        ],
+    },
+}
+
+
+def can_user_organize(user: dict | None) -> bool:
+    """True solo per Maurizio Nordio, Gary Innocente, Massimo Recchia, Alessandro Recchia e Riccardo Gazzola."""
+    if not user:
+        return False
+    email = (user.get("email") or "").strip().lower()
+    return email in ORGANIZER_EMAILS
+
 
 def get_user_role_tier(user: dict | None) -> str:
     """Restituisce 'commercial', 'management' oppure 'operator'."""
@@ -474,7 +593,8 @@ def get_cockpit_bootstrap(user: dict, board_id: str | None = None, force: bool =
             "department": user.get("department"),
             "label": user.get("label"),
             "role_tier": get_user_role_tier(user),
-            "is_commercial": bool(user.get("is_commercial")),
+            "is_commercial": (user.get("email") or "").strip().lower() in COMMERCIAL_ALLOWED_EMAILS,
+            "can_organize": can_user_organize(user),
         },
         "boards": boards_summary,
         "active_board_id": active_bid,
@@ -1419,7 +1539,7 @@ def execute_confirmed_plan(action_token: str, user: dict, selected_change_ids: l
             applied_labels.insert(0, f"Creata commessa '{act['item_name']}' (#{new_id})")
         else:
             if col_payload:
-                mut = f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {bid}, item_id: {item_id}, column_values: $val) {{ id }} }}"
+                mut = f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {bid}, item_id: {item_id}, column_values: $val, create_labels_if_missing: true) {{ id }} }}"
                 res = monday_query(mut, {"val": json.dumps(col_payload)})
                 if not (res.get("data") or {}).get("change_multiple_column_values"):
                     errors.append(f"Errore aggiornamento colonne su {act['board_name']} #{item_id}: {res.get('errors')}")
@@ -1463,4 +1583,691 @@ def execute_confirmed_plan(action_token: str, user: dict, selected_change_ids: l
             f"Aggiornamento completato su Monday ({len(executed)} {'scheda' if len(executed) == 1 else 'schede'})."
             if executed else "Nessuna modifica applicata."
         ),
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# GESTIONE COMPITI PERSONALI, ORGANIZZAZIONE SQUADRA E TEMPI DI LAVORO
+# ═══════════════════════════════════════════════════════════════════════════
+
+def parse_duration_to_minutes(text: str | int | float | None) -> int:
+    """Converte una durata testuale ('2h 30m', '45m', '1.5h', '2:15', '90') in minuti interi."""
+    if text is None:
+        return 0
+    if isinstance(text, (int, float)):
+        return max(0, int(round(text)))
+    s = str(text).strip().lower()
+    if not s:
+        return 0
+    # Formato H:MM
+    m_col = re.match(r"^(\d{1,2}):(\d{1,2})$", s)
+    if m_col:
+        return int(m_col.group(1)) * 60 + int(m_col.group(2))
+    total = 0
+    matched = False
+    m_h = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:h|ore|ora)\b", s)
+    if m_h:
+        total += int(round(float(m_h.group(1).replace(",", ".")) * 60))
+        matched = True
+    m_m = re.search(r"(\d+)\s*(?:m|min|minuti|minuto)\b", s)
+    if m_m:
+        total += int(m_m.group(1))
+        matched = True
+    if matched:
+        return max(0, total)
+    # Numero semplice: se <= 12 trattalo come ore solo se contiene punto/virgola, altrimenti minuti
+    m_num = re.search(r"(\d+(?:[.,]\d+)?)", s)
+    if m_num:
+        val = float(m_num.group(1).replace(",", "."))
+        if "." in m_num.group(1) or "," in m_num.group(1):
+            return max(0, int(round(val * 60)))
+        return max(0, int(round(val)))
+    return 0
+
+
+def format_minutes_human(total_minutes: int) -> str:
+    """Formatta minuti interi in stringa pulita: '2h 30m', '1h', '45m'."""
+    mins = max(0, int(total_minutes))
+    if mins == 0:
+        return "0m"
+    h, m = divmod(mins, 60)
+    if h and m:
+        return f"{h}h {m}m"
+    if h:
+        return f"{h}h"
+    return f"{m}m"
+
+
+def _resolve_team_member(token: str) -> dict | None:
+    t = str(token or "").strip().lower()
+    if not t:
+        return None
+    for m in TEAM_DIRECTORY:
+        if t == m["label"].lower() or t == m["name"].lower() or any(a == t for a in m["aliases"]):
+            return m
+    for m in TEAM_DIRECTORY:
+        if t in m["label"].lower() or t in m["name"].lower() or any(a in t for a in m["aliases"]):
+            return m
+    return None
+
+
+def _is_item_completed(status_text: str) -> bool:
+    low = (status_text or "").strip().lower()
+    return low in ("fatto", "archiviato", "consegnato", "approvato", "imballato", "esecutivo ok", "pagata")
+
+
+def _extract_item_assignees(it: dict, wcfg: dict) -> list[str]:
+    """Estrae l'elenco dei nomi assegnati dalla colonna dropdown + eventuali colonne people native."""
+    cols = it.get("columns_by_id") or {}
+    found: list[str] = []
+    seen_low = set()
+
+    # 1. Colonna dropdown nativa 'Operatori Assegnati'
+    dd_txt = (cols.get(wcfg["assignees_col"], {}).get("text") or "").strip()
+    if dd_txt:
+        for part in [x.strip() for x in dd_txt.split(",") if x.strip()]:
+            m = _resolve_team_member(part)
+            lbl = m["label"] if m else part
+            if lbl.lower() not in seen_low:
+                seen_low.add(lbl.lower())
+                found.append(lbl)
+
+    # 2. Colonne people native delle fasi
+    for ph in wcfg["phases"]:
+        pcol = ph.get("people_col")
+        if pcol and pcol in cols:
+            ptxt = (cols[pcol].get("text") or "").strip()
+            if ptxt:
+                for part in [x.strip() for x in ptxt.split(",") if x.strip()]:
+                    m = _resolve_team_member(part)
+                    lbl = m["label"] if m else part
+                    if lbl.lower() not in seen_low:
+                        seen_low.add(lbl.lower())
+                        found.append(lbl)
+    return found
+
+
+def _build_task_card(it: dict, wcfg: dict) -> dict:
+    cols = it.get("columns_by_id") or {}
+    assignees = _extract_item_assignees(it, wcfg)
+    instructions = (cols.get(wcfg["instructions_col"], {}).get("text") or "").strip()
+    time_total_txt = (cols.get(wcfg["time_total_col"], {}).get("text") or "").strip()
+    priority = (cols.get(wcfg["priority_col"], {}).get("text") or "").strip() if wcfg.get("priority_col") else ""
+    timeline = (cols.get(wcfg["timeline_col"], {}).get("text") or "").strip() if wcfg.get("timeline_col") else ""
+
+    phases_out = []
+    phase_mins_sum = 0
+    for ph in wcfg["phases"]:
+        st = (cols.get(ph["status_col"], {}).get("text") or "").strip()
+        tm = (cols.get(ph["time_col"], {}).get("text") or "").strip() if ph.get("time_col") else ""
+        if ph.get("time_col") and ph["time_col"] != wcfg["time_total_col"]:
+            phase_mins_sum += parse_duration_to_minutes(tm)
+        phases_out.append({
+            "id": ph["id"],
+            "label": ph["label"],
+            "status_col": ph["status_col"],
+            "time_col": ph["time_col"],
+            "status": st or "Da iniziare",
+            "time": tm,
+            "start_label": ph["start_label"],
+            "done_label": ph["done_label"],
+            "blocked_label": ph["blocked_label"],
+        })
+
+    total_mins = parse_duration_to_minutes(time_total_txt) or phase_mins_sum
+    return {
+        "board_id": it["board_id"],
+        "board_name": wcfg["board_name"],
+        "board_short": wcfg["short"],
+        "item_id": it["id"],
+        "name": it["name"],
+        "commessa": it["commessa"],
+        "group_title": it["group_title"],
+        "primary_status": it["primary_status"] or "Da iniziare",
+        "priority": priority,
+        "due_date": it["due_date"],
+        "timeline": timeline,
+        "assignees": assignees,
+        "instructions": instructions,
+        "time_total": format_minutes_human(total_mins) if total_mins > 0 else "",
+        "time_total_minutes": total_mins,
+        "phases": phases_out,
+        "is_completed": _is_item_completed(it["primary_status"]),
+        "is_blocked": "bloccat" in (it["primary_status"] or "").lower() or "revision" in (it["primary_status"] or "").lower(),
+        "monday_url": it["monday_url"],
+    }
+
+
+def _priority_sort_rank(priority: str) -> int:
+    p = (priority or "").lower()
+    if "urg" in p or "molto" in p or "crit" in p:
+        return 0
+    if "alta" in p:
+        return 1
+    if "media" in p or "norm" in p:
+        return 2
+    return 3
+
+
+def get_my_tasks(user: dict, force: bool = False) -> dict:
+    """Restituisce i compiti assegnati all'utente autenticato + le commesse aperte dei suoi reparti."""
+    me = _resolve_team_member(user.get("name") or "")
+    my_label = me["label"] if me else (user.get("name") or "")
+    my_low = my_label.lower()
+
+    allowed = get_allowed_board_ids(user)
+    assigned_tasks = []
+    department_open = []
+
+    for bid in allowed:
+        wcfg = BOARD_WORK_CONFIG.get(bid)
+        if not wcfg:
+            continue
+        for it in get_board_items(bid, force=force):
+            card = _build_task_card(it, wcfg)
+            is_mine = any(a.lower() == my_low for a in card["assignees"])
+            if is_mine:
+                assigned_tasks.append(card)
+            elif not card["is_completed"]:
+                department_open.append(card)
+
+    # Ordina: aperti prima (bloccati/urgenti/scadenza vicina), completati in fondo
+    assigned_tasks.sort(key=lambda c: (
+        c["is_completed"],
+        not c["is_blocked"],
+        _priority_sort_rank(c["priority"]),
+        c["due_date"] or "9999-12-31",
+    ))
+    department_open.sort(key=lambda c: (
+        _priority_sort_rank(c["priority"]),
+        c["due_date"] or "9999-12-31",
+    ))
+
+    active_count = sum(1 for c in assigned_tasks if not c["is_completed"])
+    total_my_mins = sum(c["time_total_minutes"] for c in assigned_tasks)
+
+    return {
+        "ok": True,
+        "user_label": my_label,
+        "can_organize": can_user_organize(user),
+        "active_count": active_count,
+        "completed_count": len(assigned_tasks) - active_count,
+        "total_time_logged": format_minutes_human(total_my_mins) if total_my_mins > 0 else "0m",
+        "my_tasks": assigned_tasks,
+        "department_open": department_open[:40],
+    }
+
+
+def get_team_overview(organizer: dict, force: bool = False) -> dict:
+    """Cabina di regia squadra (solo Maurizio, Gary, Massimo, Alessandro, Riccardo)."""
+    if not can_user_organize(organizer):
+        return {"ok": False, "error": "Accesso riservato a Maurizio Nordio e alla Direzione (Gary, Massimo, Alessandro)."}
+
+    allowed = get_allowed_board_ids(organizer)
+    member_tasks: dict[str, list[dict]] = {m["label"]: [] for m in TEAM_DIRECTORY}
+    unassigned_open: list[dict] = []
+    all_assignable_items: list[dict] = []
+
+    for bid in allowed:
+        wcfg = BOARD_WORK_CONFIG.get(bid)
+        if not wcfg:
+            continue
+        for it in get_board_items(bid, force=force):
+            card = _build_task_card(it, wcfg)
+            all_assignable_items.append(card)
+            if card["assignees"]:
+                for a in card["assignees"]:
+                    member_tasks.setdefault(a, []).append(card)
+            elif not card["is_completed"]:
+                unassigned_open.append(card)
+
+    team_summary = []
+    for m in TEAM_DIRECTORY:
+        lbl = m["label"]
+        tlist = member_tasks.get(lbl, [])
+        tlist.sort(key=lambda c: (c["is_completed"], _priority_sort_rank(c["priority"]), c["due_date"] or "9999-12-31"))
+        active = [c for c in tlist if not c["is_completed"]]
+        blocked = [c for c in active if c["is_blocked"]]
+        done = [c for c in tlist if c["is_completed"]]
+        mins = sum(c["time_total_minutes"] for c in tlist)
+        team_summary.append({
+            "label": lbl,
+            "name": m["name"],
+            "department": m["department"],
+            "active_count": len(active),
+            "blocked_count": len(blocked),
+            "completed_count": len(done),
+            "total_time": format_minutes_human(mins) if mins > 0 else "0m",
+            "tasks": tlist,
+        })
+
+    unassigned_open.sort(key=lambda c: (_priority_sort_rank(c["priority"]), c["due_date"] or "9999-12-31"))
+
+    boards_cfg = [
+        {
+            "board_id": bid,
+            "board_name": cfg["board_name"],
+            "short": cfg["short"],
+            "phases": [{"id": p["id"], "label": p["label"]} for p in cfg["phases"]],
+        }
+        for bid, cfg in BOARD_WORK_CONFIG.items()
+        if bid in allowed
+    ]
+
+    return {
+        "ok": True,
+        "team": team_summary,
+        "unassigned_open": unassigned_open[:60],
+        "assignable_items": [c for c in all_assignable_items if not c["is_completed"]][:120],
+        "boards_config": boards_cfg,
+    }
+
+
+def assign_team_task(
+    organizer: dict,
+    board_id: str,
+    item_id: str,
+    assignees: list[str],
+    phase_id: str = "",
+    instructions: str = "",
+    priority: str = "",
+    timeline_from: str = "",
+    timeline_to: str = "",
+    auto_start: bool = False,
+) -> dict:
+    """Assegna 1 o più operatori a una commessa/fase scrivendo nativamente su Monday."""
+    if not can_user_organize(organizer):
+        return {"ok": False, "error": "Solo Maurizio, Gary, Massimo e Alessandro possono assegnare compiti alla squadra."}
+    bid = str(board_id).strip()
+    iid = str(item_id).strip()
+    ok_acc, acc_err = can_access_new_board(organizer, bid)
+    if not ok_acc:
+        return {"ok": False, "error": acc_err}
+
+    wcfg = BOARD_WORK_CONFIG.get(bid)
+    if not wcfg:
+        return {"ok": False, "error": "Questa scheda non supporta l'assegnazione operativa squadra."}
+
+    resolved_members = []
+    for raw_a in (assignees or []):
+        m = _resolve_team_member(raw_a)
+        if m and m not in resolved_members:
+            resolved_members.append(m)
+    if not resolved_members:
+        return {"ok": False, "error": "Seleziona almeno un operatore valido della squadra."}
+
+    phase = next((p for p in wcfg["phases"] if p["id"] == phase_id), wcfg["phases"][0])
+    labels_to_set = [m["label"] for m in resolved_members]
+    col_vals: dict = {
+        wcfg["assignees_col"]: {"labels": labels_to_set},
+    }
+
+    # Aggiorna istruzioni squadra (con fase + firma organizer)
+    org_name = organizer.get("name") or "Direzione"
+    if instructions and instructions.strip():
+        stamp = datetime.datetime.now(TZ_ROME).strftime("%d/%m %H:%M")
+        col_vals[wcfg["instructions_col"]] = {
+            "text": f"[{phase['label']}] {instructions.strip()} — ({org_name}, {stamp})"
+        }
+
+    # Se la fase ha una colonna people nativa e ci sono monday_id, popola anche quella
+    monday_ids = [int(m["monday_id"]) for m in resolved_members if m.get("monday_id")]
+    if phase.get("people_col") and monday_ids:
+        col_vals[phase["people_col"]] = {
+            "personsAndTeams": [{"id": uid, "kind": "person"} for uid in monday_ids]
+        }
+
+    # Priorità opzionale
+    if priority and wcfg.get("priority_col"):
+        schemas = get_board_schemas()
+        pmeta = (schemas.get(bid) or {}).get("columns_by_id", {}).get(wcfg["priority_col"])
+        if pmeta:
+            matched_p = _best_label_match(priority, pmeta.get("options", []))
+            if matched_p:
+                col_vals[wcfg["priority_col"]] = {"label": matched_p}
+
+    # Timeline Giorni di Produzione opzionale
+    if timeline_from and timeline_to and wcfg.get("timeline_col"):
+        col_vals[wcfg["timeline_col"]] = {"from": timeline_from[:10], "to": timeline_to[:10]}
+
+    # Avvia subito fase se richiesto
+    if auto_start and phase.get("start_label"):
+        col_vals[phase["status_col"]] = {"label": phase["start_label"]}
+
+    res = monday_query(
+        f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {bid}, item_id: {iid}, column_values: $val, create_labels_if_missing: true) {{ id name }} }}",
+        {"val": json.dumps(col_vals)},
+    )
+    updated = (res.get("data") or {}).get("change_multiple_column_values")
+    if not updated:
+        return {"ok": False, "error": f"Errore aggiornamento Monday: {res.get('errors')}"}
+
+    note_suffix = f" | Istruzioni: {instructions.strip()}" if instructions and instructions.strip() else ""
+    body = f"👥 <b>[Assegnazione Squadra — {org_name}]</b> Fase: <b>{phase['label']}</b> ➔ Assegnato a <b>{', '.join(labels_to_set)}</b>.{note_suffix}"
+    monday_query(
+        "mutation ($iid: ID!, $body: String!) { create_update(item_id: $iid, body: $body) { id } }",
+        {"iid": iid, "body": body},
+    )
+
+    invalidate_board_cache(bid)
+    return {
+        "ok": True,
+        "board_id": bid,
+        "item_id": iid,
+        "item_name": updated.get("name") or "",
+        "assignees": labels_to_set,
+        "phase": phase["label"],
+        "message": f"Assegnato '{phase['label']}' a {', '.join(labels_to_set)} su {wcfg['board_name']}.",
+    }
+
+
+def log_work_time(
+    user: dict,
+    board_id: str,
+    item_id: str,
+    minutes: int,
+    phase_id: str = "",
+    note: str = "",
+) -> dict:
+    """
+    Registra i tempi di lavoro del dipendente su una commessa:
+    - Somma i minuti nella colonna tempo della fase scelta (es. Tempo Pantografo, Tempo Colore, ...)
+    - Somma i minuti nel totale 'Tempo Lavorato' della scheda
+    - Esegue rollup automatico su 'Tempo Lavorato' di GESTIONE PROGETTI NEW (2136092569)
+    - Registra commento tracciato con nome dipendente, fase, data e durata.
+    """
+    bid = str(board_id).strip()
+    iid = str(item_id).strip()
+    ok_acc, acc_err = can_access_new_board(user, bid)
+    if not ok_acc:
+        return {"ok": False, "error": acc_err}
+
+    wcfg = BOARD_WORK_CONFIG.get(bid)
+    if not wcfg:
+        return {"ok": False, "error": "Scheda non abilitata al tracciamento tempi."}
+
+    try:
+        mins = int(minutes)
+    except Exception:
+        mins = 0
+    if mins <= 0 or mins > 960:
+        return {"ok": False, "error": "Inserisci una durata valida compresa tra 1 minuto e 16 ore."}
+
+    # Leggi item live per evitare sovrascritture concorrenti
+    q = f'query {{ items(ids: ["{iid}"]) {{ id name column_values {{ id text }} }} }}'
+    items = (monday_query(q).get("data") or {}).get("items") or []
+    if not items:
+        return {"ok": False, "error": f"Commessa #{iid} non trovata."}
+
+    it = items[0]
+    cols = {c["id"]: (c.get("text") or "").strip() for c in it.get("column_values", [])}
+    meta = NEW_BOARDS_CATALOG[bid]
+    commessa_code = cols.get(meta["commessa_col"], "")
+    item_name = (it.get("name") or "").strip()
+
+    phase = next((p for p in wcfg["phases"] if p["id"] == phase_id), wcfg["phases"][0])
+    phase_time_col = phase.get("time_col") or wcfg["time_total_col"]
+    board_total_col = wcfg["time_total_col"]
+
+    col_vals: dict = {}
+    prev_phase_m = parse_duration_to_minutes(cols.get(phase_time_col, ""))
+    new_phase_m = prev_phase_m + mins
+    new_phase_str = format_minutes_human(new_phase_m)
+    col_vals[phase_time_col] = new_phase_str
+
+    if board_total_col != phase_time_col:
+        prev_board_m = parse_duration_to_minutes(cols.get(board_total_col, ""))
+        new_board_m = prev_board_m + mins
+        new_board_str = format_minutes_human(new_board_m)
+        col_vals[board_total_col] = new_board_str
+    else:
+        new_board_str = new_phase_str
+
+    res = monday_query(
+        f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {bid}, item_id: {iid}, column_values: $val) {{ id }} }}",
+        {"val": json.dumps(col_vals)},
+    )
+    if not (res.get("data") or {}).get("change_multiple_column_values"):
+        return {"ok": False, "error": f"Errore salvataggio tempo su Monday: {res.get('errors')}"}
+
+    # Commento tracciato con operatore, fase e totale
+    uname = user.get("name") or "Operatore"
+    delta_str = format_minutes_human(mins)
+    note_txt = f" — Nota: {note.strip()}" if note and note.strip() else ""
+    body = (
+        f"⏱️ <b>[Tempo Lavoro — {uname}]</b> Registrati <b>+{delta_str}</b> su <b>{phase['label']}</b> "
+        f"(totale fase: <b>{new_phase_str}</b> | totale scheda: <b>{new_board_str}</b>){note_txt}"
+    )
+    monday_query(
+        "mutation ($iid: ID!, $body: String!) { create_update(item_id: $iid, body: $body) { id } }",
+        {"iid": iid, "body": body},
+    )
+
+    # Rollup automatico del tempo totale su GESTIONE PROGETTI NEW (2136092569)
+    gp_total_str = ""
+    if bid != "2136092569":
+        try:
+            gp_items = get_board_items("2136092569")
+            gp_match = None
+            if commessa_code:
+                gp_match = next((x for x in gp_items if (x.get("commessa") or "").lower() == commessa_code.lower()), None)
+            if not gp_match and item_name:
+                gp_match = next((x for x in gp_items if (x.get("name") or "").lower() == item_name.lower()), None)
+            if gp_match:
+                gp_id = gp_match["id"]
+                gp_prev_txt = (gp_match["columns_by_id"].get("text_mma3v7cn", {}).get("text") or "").strip()
+                gp_new_str = format_minutes_human(parse_duration_to_minutes(gp_prev_txt) + mins)
+                monday_query(
+                    f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: 2136092569, item_id: {gp_id}, column_values: $val) {{ id }} }}",
+                    {"val": json.dumps({"text_mma3v7cn": gp_new_str})},
+                )
+                invalidate_board_cache("2136092569")
+                gp_total_str = gp_new_str
+        except Exception as e:
+            logger.warning("Rollup tempo su GP NEW fallito: %s", e)
+
+    invalidate_board_cache(bid)
+    return {
+        "ok": True,
+        "board_id": bid,
+        "item_id": iid,
+        "item_name": item_name,
+        "phase": phase["label"],
+        "added": delta_str,
+        "phase_total": new_phase_str,
+        "board_total": new_board_str,
+        "gp_total": gp_total_str,
+        "message": f"Registrati +{delta_str} su '{phase['label']}' (totale: {new_phase_str}).",
+    }
+
+
+def quick_task_status(
+    user: dict,
+    board_id: str,
+    item_id: str,
+    phase_id: str,
+    action: str,
+    note: str = "",
+) -> dict:
+    """Aggiornamento rapido 1-tap stato fase (start / done / blocked) dalla dashboard 'I Miei Compiti'."""
+    bid = str(board_id).strip()
+    iid = str(item_id).strip()
+    ok_acc, acc_err = can_access_new_board(user, bid)
+    if not ok_acc:
+        return {"ok": False, "error": acc_err}
+
+    wcfg = BOARD_WORK_CONFIG.get(bid)
+    if not wcfg:
+        return {"ok": False, "error": "Scheda non supportata."}
+
+    phase = next((p for p in wcfg["phases"] if p["id"] == phase_id), wcfg["phases"][0])
+    act_map = {
+        "start": phase["start_label"],
+        "done": phase["done_label"],
+        "blocked": phase["blocked_label"],
+    }
+    target_label = act_map.get((action or "").lower())
+    if not target_label:
+        return {"ok": False, "error": "Azione stato non valida (start/done/blocked)."}
+
+    res = monday_query(
+        f'mutation {{ change_simple_column_value(board_id: {bid}, item_id: {iid}, column_id: "{phase["status_col"]}", value: "{target_label}") {{ id name }} }}'
+    )
+    upd = (res.get("data") or {}).get("change_simple_column_value")
+    if not upd:
+        return {"ok": False, "error": f"Errore aggiornamento stato su Monday: {res.get('errors')}"}
+
+    uname = user.get("name") or "Operatore"
+    if note and note.strip():
+        icon = "⚠️" if action == "blocked" else ("✅" if action == "done" else "▶️")
+        monday_query(
+            "mutation ($iid: ID!, $body: String!) { create_update(item_id: $iid, body: $body) { id } }",
+            {"iid": iid, "body": f"{icon} <b>[{uname} — {phase['label']} ➔ {target_label}]</b> {note.strip()}"},
+        )
+
+    invalidate_board_cache(bid)
+    return {
+        "ok": True,
+        "board_id": bid,
+        "item_id": iid,
+        "phase": phase["label"],
+        "new_status": target_label,
+        "message": f"{phase['label']} aggiornato a '{target_label}'.",
+    }
+
+
+def get_today_hub(user: dict, force: bool = False) -> dict:
+    """
+    Restituisce in un'unica chiamata veloce tutto ciò che serve alla schermata principale 'Oggi — AMR OS':
+    - compiti (per l'utente o filtrabili per membro squadra se Organizer)
+    - scadenze e consegne imminenti (stile Agenda)
+    - commesse che richiedono attenzione (bloccate, da assegnare, pronte CQ, in corso)
+    - albero rapido commesse attive per la sidebar sinistra
+    - elenco team & configurazione fasi per assegnazione/registrazione ore al volo
+    """
+    can_org = can_user_organize(user)
+    me = _resolve_team_member(user.get("name") or "")
+    my_label = me["label"] if me else (user.get("name") or "")
+    my_low = my_label.lower()
+
+    allowed = get_allowed_board_ids(user)
+    all_cards: list[dict] = []
+    deadlines: list[dict] = []
+    sidebar_projects_map: dict[str, dict] = {}
+    today_iso = datetime.datetime.now(TZ_ROME).date().isoformat()
+    tomorrow_iso = (datetime.datetime.now(TZ_ROME).date() + datetime.timedelta(days=1)).isoformat()
+
+    for bid in allowed:
+        wcfg = BOARD_WORK_CONFIG.get(bid)
+        if not wcfg:
+            continue
+        for it in get_board_items(bid, force=force):
+            card = _build_task_card(it, wcfg)
+            all_cards.append(card)
+
+            # Albero commesse attive per sidebar (raggruppato per commessa o nome)
+            if not card["is_completed"]:
+                key = (card["commessa"] or card["name"]).lower()
+                sp = sidebar_projects_map.get(key)
+                if not sp:
+                    sidebar_projects_map[key] = {
+                        "key": key,
+                        "name": card["name"],
+                        "commessa": card["commessa"],
+                        "board_id": card["board_id"],
+                        "item_id": card["item_id"],
+                        "due_date": card["due_date"],
+                        "boards_total": 1,
+                        "boards_done": 1 if card["is_completed"] else 0,
+                        "is_blocked": card["is_blocked"],
+                        "time_mins": card["time_total_minutes"],
+                    }
+                else:
+                    sp["boards_total"] += 1
+                    if card["is_completed"]:
+                        sp["boards_done"] += 1
+                    sp["is_blocked"] = sp["is_blocked"] or card["is_blocked"]
+                    sp["time_mins"] += card["time_total_minutes"]
+                    if card["due_date"] and (not sp["due_date"] or card["due_date"] < sp["due_date"]):
+                        sp["due_date"] = card["due_date"]
+
+            # Scadenze & Consegne imminenti (solo non completate con data consegna)
+            if card["due_date"] and not card["is_completed"]:
+                d_str = card["due_date"][:10]
+                if d_str == today_iso:
+                    day_badge = "OGGI"
+                    urgency = "today"
+                elif d_str == tomorrow_iso:
+                    day_badge = "DOMANI"
+                    urgency = "soon"
+                elif d_str < today_iso:
+                    day_badge = f"SCAD {d_str[8:10]}/{d_str[5:7]}"
+                    urgency = "overdue"
+                else:
+                    day_badge = f"{d_str[8:10]}/{d_str[5:7]}"
+                    urgency = "upcoming"
+                deadlines.append({
+                    "date": d_str,
+                    "day_badge": day_badge,
+                    "urgency": urgency,
+                    "board_id": card["board_id"],
+                    "board_short": card["board_short"],
+                    "item_id": card["item_id"],
+                    "name": card["name"],
+                    "commessa": card["commessa"],
+                    "status": card["primary_status"],
+                    "assignees": card["assignees"],
+                })
+
+    # Deduplica scadenze per (commessa/nome, date) privilegiando la scheda più a valle
+    dedup_deadlines = {}
+    for dl in deadlines:
+        k = ((dl["commessa"] or dl["name"]).lower(), dl["date"])
+        dedup_deadlines[k] = dl
+    deadlines_sorted = sorted(dedup_deadlines.values(), key=lambda x: x["date"])[:18]
+
+    # Filtra compiti: per Organizer tutti gli aperti (filtrabili in UI per persona), per operatore i suoi + aperti del reparto
+    open_cards = [c for c in all_cards if not c["is_completed"]]
+    open_cards.sort(key=lambda c: (
+        not c["is_blocked"],
+        _priority_sort_rank(c["priority"]),
+        c["due_date"] or "9999-12-31",
+    ))
+
+    my_open = [c for c in open_cards if any(a.lower() == my_low for a in c["assignees"])]
+    my_done = [c for c in all_cards if c["is_completed"] and any(a.lower() == my_low for a in c["assignees"])]
+    unassigned_open = [c for c in open_cards if not c["assignees"]]
+    blocked_or_cq = [c for c in open_cards if c["is_blocked"] or c["board_id"] in ("5110293635", "5110293640")]
+
+    sidebar_projects = sorted(
+        sidebar_projects_map.values(),
+        key=lambda x: (not x["is_blocked"], x["due_date"] or "9999-12-31", x["name"].lower()),
+    )[:18]
+
+    boards_cfg = [
+        {
+            "board_id": bid,
+            "board_name": cfg["board_name"],
+            "short": cfg["short"],
+            "phases": [{"id": p["id"], "label": p["label"]} for p in cfg["phases"]],
+        }
+        for bid, cfg in BOARD_WORK_CONFIG.items()
+        if bid in allowed
+    ]
+
+    return {
+        "ok": True,
+        "user_label": my_label,
+        "can_organize": can_org,
+        "today_iso": today_iso,
+        "my_open_count": len(my_open),
+        "total_open_count": len(open_cards),
+        "my_tasks": my_open + my_done[:10],
+        "all_open_tasks": open_cards[:80] if can_org else (my_open + [c for c in open_cards if c not in my_open][:30]),
+        "unassigned_open": unassigned_open[:40],
+        "attention_items": (blocked_or_cq + [c for c in unassigned_open if c not in blocked_or_cq] + open_cards)[:35],
+        "deadlines": deadlines_sorted,
+        "sidebar_projects": sidebar_projects,
+        "team_directory": [{"label": m["label"], "name": m["name"], "department": m["department"]} for m in TEAM_DIRECTORY],
+        "boards_config": boards_cfg,
     }
