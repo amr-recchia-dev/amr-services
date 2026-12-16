@@ -207,14 +207,16 @@ def classify_attachment_type(filename: str, file_bytes: bytes = b"") -> str:
 
     if (
         any(k in fn_low for k in (
-            "preventivo", "offerta", "quotazione", "conferma", "ordine",
-            "ord.cliente", "n.ord", "oda", "odv", "ddt", "fattura", "proforma", "acconto",
+            "preventivo", "offerta", "quotazione", "quote", "quotation", "pricing",
+            "conferma", "ordine", "order", "ord.cliente", "n.ord", "oda", "odv",
+            "ddt", "fattura", "invoice", "proforma", "acconto", "spreadsheet", "listino",
         ))
         or _re.search(r"(?:^|[^a-z])(oa|po|ord|prev|off|oc|oda|odv)[\s_.-]*0*\d{2,8}\b", fn_low)
+        or (ext == ".pdf" and _re.match(r"^\d{3,6}[_-]202\d\.pdf$", fn_low))
     ):
         return "ordine_preventivo"
 
-    if any(k in fn_low for k in ("disegno", "tavola", "sezione", "prospetto", "pianta", "quotat", "esecutivo", "cad", "render", "layout", "3d", "sagom", "fresat", "fontana", "logo", "scritta")):
+    if any(k in fn_low for k in ("disegno", "tavola", "sezione", "prospetto", "pianta", "quotat", "esecutivo", "cad", "render", "layout", "3d", "sagom", "fresat", "fontana", "scritta", "eps-", "elevation", "mockup", "mock-up")):
         return "disegno"
 
     # Immagini senza keyword d'ordine nel nome -> Foto
@@ -222,19 +224,20 @@ def classify_attachment_type(filename: str, file_bytes: bytes = b"") -> str:
         return "foto"
 
     # 4. Scansione interna del testo per i file PDF
-    if ext == ".pdf" and file_bytes:
+    if ext == ".pdf":
         pdf_text = ""
-        try:
-            from pypdf import PdfReader
-            reader = PdfReader(_io.BytesIO(file_bytes))
-            pages_txt = []
-            for pg in reader.pages[:4]:
-                t = pg.extract_text() or ""
-                if t.strip():
-                    pages_txt.append(t.strip())
-            pdf_text = "\n".join(pages_txt)
-        except Exception as e:
-            logger.debug("Impossibile estrarre testo da PDF '%s' per classificazione: %s", filename, e)
+        if file_bytes:
+            try:
+                from pypdf import PdfReader
+                reader = PdfReader(_io.BytesIO(file_bytes))
+                pages_txt = []
+                for pg in reader.pages[:4]:
+                    t = pg.extract_text() or ""
+                    if t.strip():
+                        pages_txt.append(t.strip())
+                pdf_text = "\n".join(pages_txt)
+            except Exception as e:
+                logger.debug("Impossibile estrarre testo da PDF '%s' per classificazione: %s", filename, e)
 
         t_low = pdf_text.lower()
         if t_low:
@@ -248,11 +251,12 @@ def classify_attachment_type(filename: str, file_bytes: bytes = b"") -> str:
                 "offerta economica", "condizioni di pagamento", "modalità di pagamento",
                 "banca d'appoggio", "iban", "imponibile", "totale ordine", "totale documento",
                 "aliquota iva", "prezzo unitario", "scadenza pagamento", "causale del trasporto",
+                "subtotal", "unit price", "total amount", "bill to", "quotation",
             )
             drawing_kw = (
                 "scala 1:", "scala:", "sezione", "prospetto", "pianta", "vista frontale",
                 "vista laterale", "vista dall'alto", "quotatura", "tolleranza",
-                "quote in mm", "quote in cm", "tavola n", "disegnato da",
+                "quote in mm", "quote in cm", "tavola n", "disegnato da", "scale 1:",
             )
 
             fisc_hits = sum(1 for k in fiscal_kw if k in t_low)
@@ -266,9 +270,7 @@ def classify_attachment_type(filename: str, file_bytes: bytes = b"") -> str:
             if drw_hits >= 1 and ord_hits == 0:
                 return "disegno"
 
-            # Se il PDF ha pochissimo testo (< 220 caratteri, tipico di un disegno CAD con quote/cartiglio)
-            # e non contiene termini commerciali/valutari:
-            commercial_soft = ("spett.le", "gentile", "p.iva", "partita iva", "cod. fisc", "totale", "euro", "€", "prezzo", "importo", "pagamento", "fattura", "consegna")
+            commercial_soft = ("spett.le", "gentile", "p.iva", "partita iva", "cod. fisc", "totale", "euro", "€", "prezzo", "importo", "pagamento", "fattura", "consegna", "ordine", "articolo", "codice", "quantità", "q.tà")
             soft_hits = sum(1 for k in commercial_soft if k in t_low)
             if soft_hits >= 2:
                 return "ordine_preventivo"
@@ -276,7 +278,7 @@ def classify_attachment_type(filename: str, file_bytes: bytes = b"") -> str:
                 return "disegno"
 
         # 5. Fallback AI (Gemini Vision) per PDF scannerizzati privi di testo estraibile
-        if len(t_low.strip()) < 15 and len(file_bytes) < 8 * 1024 * 1024:
+        if file_bytes and len(t_low.strip()) < 30 and len(file_bytes) < 8 * 1024 * 1024:
             try:
                 api_key = os.getenv("GEMINI_API_KEY", "").strip()
                 if api_key:
@@ -289,7 +291,7 @@ def classify_attachment_type(filename: str, file_bytes: bytes = b"") -> str:
                             types.Part.from_bytes(data=file_bytes, mime_type="application/pdf"),
                             (
                                 "Classifica questo documento PDF in UNA sola di queste categorie:\n"
-                                "- ORDINE_PREVENTIVO (se è un ordine di acquisto, conferma d'ordine, preventivo, offerta, fattura, DDT o tabella prezzi/articoli)\n"
+                                "- ORDINE_PREVENTIVO (se è un ordine di acquisto, conferma d'ordine, preventivo, offerta, fattura, DDT, scheda prodotto o tabella prezzi/articoli)\n"
                                 "- DATI_FISCALI (se è una visura camerale o modulo dati fiscali/SDI)\n"
                                 "- DISEGNO (se è un disegno tecnico, tavola quotata, schizzo, pianta, render o sagoma)\n"
                                 "Rispondi solo con la parola esatta."
@@ -305,6 +307,9 @@ def classify_attachment_type(filename: str, file_bytes: bytes = b"") -> str:
                         return "disegno"
             except Exception as g_err:
                 logger.debug("Fallback Gemini classificazione PDF '%s' non riuscito: %s", filename, g_err)
+
+        # Fallback sicuro per PDF non riconosciuti come disegno tecnico: NON buttarli nella colonna Disegno!
+        return "documento_pdf"
 
     return "disegno"
 
@@ -322,7 +327,10 @@ def resolve_file_column_for_board(board_id: Optional[str], filename: str, file_b
             return "file_mknpery4", cat  # Doc Prev.
         if cat == "dati_fiscali":
             return "file_mkt3h3j7", cat  # Dati Fiscali doc.
-        return "file_mkn13rg5", cat      # Disegno
+        if cat == "documento_pdf":
+            # Su NEW COMMERCIALE c'è la colonna dedicata "File" (file_mkyrtsyj); su vecchia COMMERCIALE va in Doc Prev.
+            return ("file_mkyrtsyj" if b == "2133436509" else "file_mknpery4"), cat
+        return "file_mkn13rg5", cat      # Disegno (solo CAD/tavole/foto/disegni confermati)
 
     # GESTIONE PROGETTI NEW (2136092569)
     if b == "2136092569":

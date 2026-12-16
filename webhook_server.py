@@ -1161,8 +1161,10 @@ def webhook_status_change():
 
     # 2. Se l'evento proviene da GESTIONE PROGETTI NEW (2136092569) -> Inoltro/Aggiornamento schede Reparto (Taglio / Finiture / Progettazione)
     if board_id == "2136092569":
-        if column_id == "text_mm51yk45":
-            return jsonify({"status": "ignored", "reason": "self_updated_commessa_code"}), 200
+        if column_id in ("text_mm51yk45", "color_mma2wdgp", "color_mma2g1y4", "color_mma2jyx8"):
+            return jsonify({"status": "ignored", "reason": "downstream_or_self_updated_col"}), 200
+        if department_syncer._is_bot_dept_echo("2136092569", item_id):
+            return jsonify({"status": "ignored", "reason": "bot_echo_gp_new"}), 200
 
         def _sync_from_gp_new(pid: str):
             try:
@@ -1172,6 +1174,39 @@ def webhook_status_change():
 
         threading.Thread(target=_sync_from_gp_new, args=(item_id,), daemon=True, name=f"gp-sync-{item_id}").start()
         return jsonify({"status": "accepted", "type": "department_sync", "item_id": item_id}), 200
+
+    # 2b. Se l'evento proviene da CQ & IMBALLAGGIO (5110293635) -> Aggiorna GP NEW, AMMINISTRAZIONE NEW e apre LOGISTICA NEW
+    if board_id == "5110293635":
+        def _sync_cq(cid_item: str, cid_col: str, lbl: str):
+            try:
+                department_syncer.sync_cq_imballaggio_progress(cid_item, cid_col, lbl)
+            except Exception as err:
+                logger.error(f"❌ [CQ & IMBALLAGGIO] Errore sync item #{cid_item}: {err}", exc_info=True)
+
+        threading.Thread(target=_sync_cq, args=(item_id, column_id, label), daemon=True, name=f"cq-sync-{item_id}").start()
+        return jsonify({"status": "accepted", "type": "cq_imballaggio_sync", "item_id": item_id}), 200
+
+    # 2c. Se l'evento proviene da LOGISTICA NEW (5110293640) -> Aggiorna AMMINISTRAZIONE NEW e GP NEW (Consegna / DDT Firmato)
+    if board_id == "5110293640":
+        def _sync_log(lid_item: str, lid_col: str, lbl: str):
+            try:
+                department_syncer.sync_logistica_progress(lid_item, lid_col, lbl)
+            except Exception as err:
+                logger.error(f"❌ [LOGISTICA NEW] Errore sync item #{lid_item}: {err}", exc_info=True)
+
+        threading.Thread(target=_sync_log, args=(item_id, column_id, label), daemon=True, name=f"log-sync-{item_id}").start()
+        return jsonify({"status": "accepted", "type": "logistica_new_sync", "item_id": item_id}), 200
+
+    # 2d. Se l'evento proviene da AMMINISTRAZIONE NEW (5107455153) -> Sincronizza DDT verso LOGISTICA NEW e chiusura commessa su GP NEW
+    if board_id == "5107455153":
+        def _sync_adm(aid_item: str, aid_col: str, lbl: str):
+            try:
+                department_syncer.sync_amministrazione_progress(aid_item, aid_col, lbl)
+            except Exception as err:
+                logger.error(f"❌ [AMMINISTRAZIONE NEW] Errore sync item #{aid_item}: {err}", exc_info=True)
+
+        threading.Thread(target=_sync_adm, args=(item_id, column_id, label), daemon=True, name=f"adm-sync-{item_id}").start()
+        return jsonify({"status": "accepted", "type": "amministrazione_new_sync", "item_id": item_id}), 200
 
     # 3. Se l'evento proviene da TAGLIO E FRESA (5086546323), FINITURE (5088215890) o PROGETTAZIONE NEW (5089194104)
     #    -> Tracciamento Tempo Lavorativo + Ritorno avanzamento/file verso GESTIONE PROGETTI NEW

@@ -265,6 +265,8 @@ def _onboard_item_locked(commercial_item_id: str, force: bool = False) -> dict:
     dati_fiscali = (col_values.get("text_mkp5k1vg", {}).get("text") or "").strip()
     budget_val = (col_values.get("numeri_mkn1w8z2", {}).get("text") or "").strip()
     fornitori_text = (col_values.get("dropdown_mknxwdw3", {}).get("text") or "").strip()
+    livello_qualita = (col_values.get("color_mkysv59e", {}).get("text") or "").strip()
+    tipologia_consegna = (col_values.get("color_mma2f5b5", {}).get("text") or "").strip()
 
     operatore_val_raw = col_values.get("multiple_person_mknmf28d", {}).get("value")
     responsabile_val_raw = col_values.get("person", {}).get("value")
@@ -301,6 +303,14 @@ def _onboard_item_locked(commercial_item_id: str, force: bool = False) -> dict:
     }
     if created_new or not existing_gp_cols.get("color_mm45raj9"):
         op_values["color_mm45raj9"] = {"label": "In corso"}
+    if created_new:
+        op_values["color_mma2wdgp"] = {"label": "DA FARE"}        # Controllo Qualità
+        op_values["color_mma2g1y4"] = {"label": "DA FARE"}        # Imballaggio
+        op_values["color_mma2jyx8"] = {"label": "Non Consegnato"} # Consegna
+    if livello_qualita:
+        op_values["color_mma29f9b"] = {"label": livello_qualita}
+    if tipologia_consegna:
+        op_values["color_mma2q371"] = {"label": tipologia_consegna}
     if referente:
         op_values["dup__of_nome_referente_mkn3gf63"] = referente
     if email:
@@ -391,6 +401,11 @@ def _onboard_item_locked(commercial_item_id: str, force: bool = False) -> dict:
 
         if existing_adm:
             admin_item_id = str(existing_adm["id"])
+            try:
+                import department_syncer
+                department_syncer._mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, admin_item_id)
+            except Exception:
+                pass
             _query(
                 f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_AMMINISTRAZIONE_NEW}, item_id: {admin_item_id}, column_values: $val) {{ id }} }}",
                 {"val": json.dumps(adm_values)},
@@ -408,6 +423,12 @@ def _onboard_item_locked(commercial_item_id: str, force: bool = False) -> dict:
                 {"bid": BOARD_AMMINISTRAZIONE_NEW, "name": c_item["name"], "val": json.dumps(adm_values)},
             )
             admin_item_id = str((res_adm.get("create_item") or {}).get("id") or "")
+            if admin_item_id:
+                try:
+                    import department_syncer
+                    department_syncer._mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, admin_item_id)
+                except Exception:
+                    pass
             logger.info("💼 Creata nuova commessa su AMMINISTRAZIONE NEW #%s", admin_item_id)
     except Exception as adm_err:
         logger.warning("Impossibile sincronizzare AMMINISTRAZIONE NEW: %s", adm_err)

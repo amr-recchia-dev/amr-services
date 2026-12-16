@@ -18,6 +18,7 @@ from __future__ import annotations
 import os
 import json
 import time
+import datetime
 import threading
 import tempfile
 import subprocess
@@ -25,7 +26,8 @@ import logging
 import requests
 from dotenv import load_dotenv
 
-_dept_sync_lock = threading.Lock()
+_dept_sync_lock = threading.RLock()
+_bot_echo_lock = threading.Lock()
 _recent_dept_sync_ts: dict[str, float] = {}
 _recent_bot_dept_writes: dict[tuple[str, str], float] = {}
 _recent_gp_progress_updates: dict[tuple[str, str, str, str], float] = {}
@@ -38,7 +40,7 @@ def _mark_bot_dept_write(board_id: str, item_id: str) -> None:
     if not item_id:
         return
     now = time.time()
-    with _dept_sync_lock:
+    with _bot_echo_lock:
         _recent_bot_dept_writes[(str(board_id), str(item_id))] = now
         # Pulizia leggera chiavi scadute
         if len(_recent_bot_dept_writes) > 500:
@@ -49,7 +51,7 @@ def _mark_bot_dept_write(board_id: str, item_id: str) -> None:
 
 def _is_bot_dept_echo(board_id: str, item_id: str) -> bool:
     now = time.time()
-    with _dept_sync_lock:
+    with _bot_echo_lock:
         ts = _recent_bot_dept_writes.get((str(board_id), str(item_id)))
         return ts is not None and (now - ts) <= BOT_ECHO_TTL_SECONDS
 
@@ -58,7 +60,7 @@ def _should_post_gp_update(gp_id: str, board_id: str, column_id: str, val_text: 
     """Impedisce di scrivere commenti create_update duplicati/identici in sequenza su GESTIONE PROGETTI NEW."""
     key = (str(gp_id), str(board_id), str(column_id), str(val_text).strip().lower())
     now = time.time()
-    with _dept_sync_lock:
+    with _bot_echo_lock:
         ts = _recent_gp_progress_updates.get(key)
         if ts is not None and (now - ts) <= GP_UPDATE_DEDUP_TTL_SECONDS:
             return False
@@ -85,9 +87,31 @@ BOARD_AMMINISTRAZIONE_NEW = "5107455153"
 BOARD_TAGLIO_FRESA = "5086546323"
 BOARD_FINITURE = "5088215890"
 BOARD_PROGETTAZIONE_NEW = "5089194104"
+BOARD_CQ_IMBALLAGGIO = "5110293635"
+BOARD_LOGISTICA_NEW = "5110293640"
 
-# Blacklist tassativa di sicurezza: MAI interagire con questi ID
-FORBIDDEN_BOARDS = {"1865049112", "1865197409", "1865050352", "1988908927", "1865824381"}
+# Gruppi CQ & IMBALLAGGIO (5110293635)
+GROUP_CQ_DA_CONTROLLARE = "group_mma2se22"
+GROUP_CQ_REVISIONE = "group_mma2kw4a"
+GROUP_CQ_PRONTO = "group_mma236gk"
+
+# Gruppi LOGISTICA NEW (5110293640)
+GROUP_LOG_DA_SPEDIRE = "group_mma2n690"
+GROUP_LOG_IN_TRANSITO = "group_mma23669"
+GROUP_LOG_CONSEGNATE = "group_mma2562z"
+
+# Blacklist tassativa di sicurezza: MAI interagire con questi ID (vecchie board)
+FORBIDDEN_BOARDS = {"1865049112", "1865197409", "1865050352", "1988908927", "1865824381", "1853605641"}
+
+QUALITY_LEVEL_DEPT_MAP = {
+    "essenziale": "Base",
+    "base": "Base",
+    "medio": "Medio",
+    "alto": "Alto",
+    "top": "Alto",
+    "non definito": "Da definire",
+    "da definire": "Da definire",
+}
 
 PRIORITY_MAP = {
     "normale": "MEDIA",
@@ -299,6 +323,12 @@ def _sync_project_to_departments_locked(item_id: str) -> dict:
     ).strip()
     raw_priorita = (cols.get("color_mknssm0t", {}).get("text") or "normale").strip().lower()
     priorita_label = PRIORITY_MAP.get(raw_priorita, "MEDIA")
+    raw_qualita = (
+        cols.get("color_mma29f9b", {}).get("text")
+        or cols.get("color_mkysv59e", {}).get("text")
+        or ""
+    ).strip()
+    dept_qualita_label = QUALITY_LEVEL_DEPT_MAP.get(raw_qualita.lower(), "")
     stato_progetto = (cols.get("color_mm45raj9", {}).get("text") or "Da iniziare").strip()
     durata_stimata = (cols.get("numeric_mkvka3b0", {}).get("text") or "").strip()
     timeline_raw = cols.get("timerange_mkvkv498", {}).get("value")
@@ -342,6 +372,8 @@ def _sync_project_to_departments_locked(item_id: str) -> dict:
             "text_mkvq6d5t": commessa_code,
             "color_mkwqwf0x": {"label": priorita_label},
         }
+        if dept_qualita_label:
+            taglio_values["color_mkwqq1c"] = {"label": dept_qualita_label}
         if specifiche:
             taglio_values["text_mkwqxf4n"] = specifiche
             taglio_values["text_mky1yd9m"] = specifiche
@@ -420,6 +452,8 @@ def _sync_project_to_departments_locked(item_id: str) -> dict:
             "text_mkvq6d5t": commessa_code,
             "color_mkwqwf0x": {"label": priorita_label},
         }
+        if dept_qualita_label:
+            fin_values["color_mkwqq1c"] = {"label": dept_qualita_label}
         if specifiche:
             fin_values["text_mkwqxf4n"] = specifiche
             fin_values["text_mky1yd9m"] = specifiche
@@ -559,6 +593,7 @@ def _sync_project_to_departments_locked(item_id: str) -> dict:
 
         if existing_adm:
             target_adm_id = str(existing_adm["id"])
+            _mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, target_adm_id)
             monday_query(
                 f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_AMMINISTRAZIONE_NEW}, item_id: {target_adm_id}, column_values: $val) {{ id }} }}",
                 {"val": json.dumps(adm_values)},
@@ -580,6 +615,7 @@ def _sync_project_to_departments_locked(item_id: str) -> dict:
             )
             target_adm_id = res_adm.get("data", {}).get("create_item", {}).get("id")
             if target_adm_id:
+                _mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, str(target_adm_id))
                 results["amministrazione_new"] = f"Created #{target_adm_id}"
     except Exception as adm_err:
         logger.warning("Sincronizzazione AMMINISTRAZIONE NEW: %s", adm_err)
@@ -650,6 +686,8 @@ def sync_department_progress_to_gp_new(board_id: str, dept_item_id: str, column_
 
     # 2. Se lo Stato di Produzione generale del reparto cambia, aggiorna lo Stato in GESTIONE PROGETTI NEW e AMMINISTRAZIONE NEW
     adm_updates = {}
+    gp_updates = {}
+    trigger_cq = False
     if column_id == "color_mkwq254a" and val_text:
         gp_status = None
         if val_text.lower() in ("in produzione", "in svolgimento"):
@@ -673,33 +711,77 @@ def sync_department_progress_to_gp_new(board_id: str, dept_item_id: str, column_
                 if f_it:
                     f_c = {c["id"]: (c.get("text") or "").strip() for c in f_it.get("column_values", [])}
                     f_done = f_c.get("color_mkwq254a") == "Fatto"
+                    # Se Taglio/Fresa ha finito e Finiture è ancora aperta, lascia avviso non bloccante su Finiture
+                    if board_id == BOARD_TAGLIO_FRESA and not f_done:
+                        if _should_post_gp_update(str(f_it["id"]), BOARD_TAGLIO_FRESA, "handoff_taglio_done", "Fatto"):
+                            monday_query(
+                                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                                {
+                                    "item_id": str(f_it["id"]),
+                                    "body": f"✂️ <b>[TAGLIO E FRESA]</b> Lavorazione completata per <b>{item_name}</b> ({commessa_code}): pezzi pronti per Finiture.",
+                                },
+                            )
             if t_done and f_done:
                 gp_status = "Fatto"
+                trigger_cq = True
 
         if gp_status:
-            monday_query(
-                f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_GESTIONE_PROGETTI_NEW}, item_id: {gp_id}, column_values: $val) {{ id }} }}",
-                {"val": json.dumps({"color_mm45raj9": {"label": gp_status}})},
-            )
+            gp_updates["color_mm45raj9"] = {"label": gp_status}
             adm_stato = "Fatto" if gp_status == "Fatto" else ("Bloccato" if gp_status == "Bloccato" else "In produzione")
             adm_updates["color_mm8ynr3s"] = {"label": adm_stato}
 
+    # Mapping corretto Controllo Qualità dai reparti (se compilato sul reparto)
     if column_id == "color_mkwqfakf" and val_text:
-        adm_updates["color_mm8yhrqg"] = {"label": "APPROVATO" if "fatto" in val_text.lower() or "approv" in val_text.lower() else "DA FARE"}
+        vl = val_text.lower()
+        if "fatto" in vl or "approv" in vl:
+            cq_lbl = "APPROVATO"
+        elif "blocc" in vl or "revis" in vl or "bocciat" in vl:
+            cq_lbl = "DA REVISIONARE"
+        else:
+            cq_lbl = "DA FARE"
+        adm_updates["color_mm8yhrqg"] = {"label": cq_lbl}
+        gp_updates["color_mma2wdgp"] = {"label": cq_lbl}
+
+    # Mapping corretto Consegna dai reparti (TAGLIO: In svolgimento/Fatto/Bloccato | FINITURE: In Preparazione/Evasa/Bloccata)
     if column_id == "color_mkwqfr4j" and val_text:
-        adm_updates["color_mm8yr340"] = {"label": "Consegnato" if "consegnato" in val_text.lower() and "non" not in val_text.lower() else "Non Consegnato"}
+        vl = val_text.lower()
+        if ("consegnat" in vl and "non" not in vl) or vl in ("evasa", "fatto"):
+            cons_lbl = "Consegnato" if ("consegnat" in vl and "non" not in vl) else "Pronto per Consegna"
+        elif "preparaz" in vl or "pront" in vl:
+            cons_lbl = "Pronto per Consegna"
+        else:
+            cons_lbl = "Non Consegnato"
+        adm_updates["color_mm8yr340"] = {"label": cons_lbl}
+        gp_updates["color_mma2jyx8"] = {"label": cons_lbl}
+
+    if gp_updates:
+        _mark_bot_dept_write(BOARD_GESTIONE_PROGETTI_NEW, gp_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_GESTIONE_PROGETTI_NEW}, item_id: {gp_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps(gp_updates)},
+        )
 
     if adm_updates:
         try:
             adm_map = fetch_department_existing_items(BOARD_AMMINISTRAZIONE_NEW, "text_mm8y3t4q")
             adm_it = adm_map.get(commessa_code) or adm_map.get(item_name.lower())
             if adm_it:
+                _mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, str(adm_it["id"]))
                 monday_query(
                     f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_AMMINISTRAZIONE_NEW}, item_id: {adm_it['id']}, column_values: $val) {{ id }} }}",
                     {"val": json.dumps(adm_updates)},
                 )
         except Exception as adm_e:
             logger.debug("Aggiornamento ritorno verso AMMINISTRAZIONE NEW: %s", adm_e)
+
+    # 2b. Se tutti i reparti di produzione attivi sono Fatto -> apri automaticamente la scheda in CQ & IMBALLAGGIO (5110293635)
+    cq_res = None
+    if trigger_cq:
+        try:
+            cq_res = sync_to_cq_imballaggio(gp_id)
+            logger.info("🔍 [PROD -> CQ & IMBALLAGGIO] Inoltro automatico commessa %s: %s", commessa_code, cq_res)
+        except Exception as cq_err:
+            logger.error("❌ Errore inoltro automatico a CQ & IMBALLAGGIO per %s: %s", commessa_code, cq_err, exc_info=True)
 
     # 3. Se in PROGETTAZIONE NEW vengono caricati file CAD (Bozza o Esecutivo), propagali a GESTIONE PROGETTI NEW e ai reparti
     if board_id == BOARD_PROGETTAZIONE_NEW and dept_item.get("assets"):
@@ -722,7 +804,568 @@ def sync_department_progress_to_gp_new(board_id: str, dept_item_id: str, column_
                     lambda _fname: "file_mkwqmkbq",  # CAD Esecutivo
                 )
 
-    return {"ok": True, "gp_item_id": gp_id, "commessa": commessa_code, "updated_col": col_title, "value": val_text}
+    return {"ok": True, "gp_item_id": gp_id, "commessa": commessa_code, "updated_col": col_title, "value": val_text, "cq_sync": cq_res}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# FASE 4–6: CQ & IMBALLAGGIO (5110293635) <-> LOGISTICA NEW (5110293640) <-> AMMINISTRAZIONE NEW (5107455153)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _move_item_to_group(item_id: str, group_id: str) -> None:
+    try:
+        monday_query(
+            "mutation ($iid: ID!, $gid: String!) { move_item_to_group(item_id: $iid, group_id: $gid) { id } }",
+            {"iid": str(item_id), "gid": str(group_id)},
+        )
+    except Exception as e:
+        logger.debug("move_item_to_group(%s -> %s) fallito: %s", item_id, group_id, e)
+
+
+def _fetch_single_item(item_id: str) -> dict | None:
+    q = f"""
+    query {{
+      items(ids: ["{item_id}"]) {{
+        id
+        name
+        group {{ id title }}
+        board {{ id name }}
+        assets {{ id name url public_url }}
+        column_values {{ id text value type column {{ title }} }}
+      }}
+    }}
+    """
+    items = monday_query(q).get("data", {}).get("items", [])
+    return items[0] if items else None
+
+
+def _maybe_archive_completed_project(gp_id: str, commessa_code: str, adm_item: dict | None) -> bool:
+    """Se su AMMINISTRAZIONE NEW sia Consegna='Consegnato' sia Fattura Saldo='PAGATA', archivia su GESTIONE PROGETTI NEW."""
+    if not gp_id or not adm_item:
+        return False
+    adm_cols = {c["id"]: (c.get("text") or "").strip() for c in adm_item.get("column_values", [])}
+    consegnato = adm_cols.get("color_mm8yr340", "").lower() == "consegnato"
+    saldo_pagato = adm_cols.get("color_mm8yk54d", "").upper() == "PAGATA"
+    if consegnato and saldo_pagato:
+        _mark_bot_dept_write(BOARD_GESTIONE_PROGETTI_NEW, gp_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_GESTIONE_PROGETTI_NEW}, item_id: {gp_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps({"color_mm45raj9": {"label": "Archiviato"}, "color_mma2jyx8": {"label": "Consegnato"}})},
+        )
+        if _should_post_gp_update(gp_id, BOARD_AMMINISTRAZIONE_NEW, "auto_archive", "Archiviato"):
+            monday_query(
+                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                {
+                    "item_id": str(gp_id),
+                    "body": f"🏁 <b>[ITER COMPLETATO]</b> Commessa <b>{commessa_code}</b> consegnata e saldata (Fattura Saldo = PAGATA). Stato aggiornato automaticamente ad <b>Archiviato</b>.",
+                },
+            )
+        return True
+    return False
+
+
+def sync_to_cq_imballaggio(gp_item_id: str) -> dict:
+    """
+    Crea o aggiorna la scheda commessa in CQ & IMBALLAGGIO (5110293635)
+    appena tutti i reparti di produzione attivi (TAGLIO E FRESA e/o FINITURE) sono Fatto.
+    """
+    gp_item = _fetch_single_item(str(gp_item_id))
+    if not gp_item:
+        return {"ok": False, "reason": "Progetto GP NEW non trovato"}
+
+    item_name = gp_item["name"].strip()
+    cols = {c["id"]: (c.get("text") or "").strip() for c in gp_item.get("column_values", [])}
+    commessa_code = cols.get("text_mm51yk45") or f"GP-{gp_item_id}"
+    nome_progetto = cols.get("testo_mkn1sqb4") or item_name
+    data_consegna = cols.get("date4") or ""
+    raw_priorita = (cols.get("color_mknssm0t") or "MEDIA").strip().lower()
+    priorita_label = PRIORITY_MAP.get(raw_priorita, "MEDIA")
+    livello_qualita = cols.get("color_mma29f9b") or "NON DEFINITO"
+    tipologia_consegna = cols.get("color_mma2q371") or "Da definire"
+
+    reparti_list = []
+    if cols.get("color_mkns43r0") == "SI" or cols.get("color_mknsezab") == "SI":
+        reparti_list.append("Taglio & Fresa")
+    if cols.get("color_mknsghqz") == "SI":
+        reparti_list.append("Finiture")
+    if cols.get("color_mkrkwak4") == "SI":
+        reparti_list.append("Progettazione")
+    reparti_str = " + ".join(reparti_list) if reparti_list else "Produzione"
+
+    cq_map = fetch_department_existing_items(BOARD_CQ_IMBALLAGGIO, "text_mma266ad")
+    existing_cq = cq_map.get(commessa_code) or cq_map.get(item_name.lower())
+
+    cq_values = {
+        "text_mma266ad": commessa_code,
+        "text_mma2pq2r": nome_progetto,
+        "text_mma2dq7b": reparti_str,
+        "color_mma2ts0": {"label": livello_qualita},
+        "color_mma26qq4": {"label": priorita_label},
+        "color_mma2r9k1": {"label": tipologia_consegna},
+    }
+    if data_consegna:
+        cq_values["date_mma2rp9"] = {"date": data_consegna}
+
+    if existing_cq:
+        cq_id = str(existing_cq["id"])
+        _mark_bot_dept_write(BOARD_CQ_IMBALLAGGIO, cq_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_CQ_IMBALLAGGIO}, item_id: {cq_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps(cq_values)},
+        )
+        action_taken = f"Updated #{cq_id}"
+    else:
+        cq_values["color_mma2b1z4"] = {"label": "DA FARE"}  # Controllo Qualità
+        cq_values["color_mma2ewt0"] = {"label": "DA FARE"}  # Imballaggio
+        res_c = monday_query(
+            "mutation ($bid: ID!, $gid: String!, $name: String!, $val: JSON!) { create_item(board_id: $bid, group_id: $gid, item_name: $name, column_values: $val) { id } }",
+            {
+                "bid": BOARD_CQ_IMBALLAGGIO,
+                "gid": GROUP_CQ_DA_CONTROLLARE,
+                "name": item_name,
+                "val": json.dumps(cq_values),
+            },
+        )
+        cq_id = str((res_c.get("data", {}).get("create_item") or {}).get("id") or "")
+        if cq_id:
+            _mark_bot_dept_write(BOARD_CQ_IMBALLAGGIO, cq_id)
+            monday_query(
+                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                {
+                    "item_id": cq_id,
+                    "body": f"🔍 <b>[PRONTO PER CQ & IMBALLAGGIO]</b> Produzione completata ({reparti_str}) per <b>{item_name}</b> ({commessa_code}). Procedere con Controllo Qualità e Imballaggio.",
+                },
+            )
+        action_taken = f"Created #{cq_id}"
+
+    # Propaga disegni di riferimento da GP NEW a CQ & IMBALLAGGIO
+    if cq_id and gp_item.get("assets"):
+        _sync_missing_assets_and_updates(
+            gp_item.get("assets", []),
+            [],
+            cq_id,
+            existing_cq,
+            lambda _fname: "file_mma2yzsd",
+        )
+
+    return {"ok": bool(cq_id), "cq_item_id": cq_id, "commessa": commessa_code, "result": action_taken}
+
+
+def sync_to_logistica_new(
+    commessa_code: str,
+    gp_item: dict | None,
+    cq_item: dict | None = None,
+    adm_item: dict | None = None,
+) -> dict:
+    """
+    Crea o aggiorna la scheda spedizione su LOGISTICA NEW (5110293640)
+    quando CQ & IMBALLAGGIO è APPROVATO + IMBALLATO (o NON SERVE).
+    """
+    ref_item = gp_item or cq_item or adm_item
+    if not ref_item:
+        return {"ok": False, "reason": "Nessun item di origine"}
+
+    item_name = ref_item["name"].strip()
+    gp_cols = {c["id"]: (c.get("text") or "").strip() for c in (gp_item or {}).get("column_values", [])}
+    cq_cols = {c["id"]: (c.get("text") or "").strip() for c in (cq_item or {}).get("column_values", [])}
+    adm_cols = {c["id"]: (c.get("text") or "").strip() for c in (adm_item or {}).get("column_values", [])}
+
+    nome_progetto = cq_cols.get("text_mma2pq2r") or gp_cols.get("testo_mkn1sqb4") or adm_cols.get("text_mm8y9vxm") or item_name
+    referente = gp_cols.get("dup__of_nome_referente_mkn3gf63") or adm_cols.get("text_mm8ynnhj") or ""
+    telefono = gp_cols.get("telefono_mkn3gd8v") or adm_cols.get("phone_mm8yt1b9") or ""
+    email_addr = gp_cols.get("email_mkn1v37b") or adm_cols.get("email_mm8yvmcy") or ""
+    data_prevista = cq_cols.get("date_mma2rp9") or gp_cols.get("date4") or adm_cols.get("date_mm8ymb9n") or ""
+    tipologia_consegna = cq_cols.get("color_mma2r9k1") or gp_cols.get("color_mma2q371") or "Da definire"
+    colli = cq_cols.get("numeric_mma23fg5") or ""
+    dim_peso = cq_cols.get("text_mma29161") or ""
+    note_imb = cq_cols.get("text_mma23c51") or ""
+    note_cq = cq_cols.get("long_text_mma267y5") or ""
+
+    ddt_adm = adm_cols.get("color_mm8y87rn", "").upper()
+    if ddt_adm == "FIRMATO":
+        stato_ddt = "DDT FIRMATO"
+    elif ddt_adm == "FATTO":
+        stato_ddt = "DDT PRONTO"
+    else:
+        stato_ddt = "IN ATTESA DDT"
+
+    log_map = fetch_department_existing_items(BOARD_LOGISTICA_NEW, "text_mma25cp")
+    existing_log = log_map.get(commessa_code) or log_map.get(item_name.lower())
+
+    log_values = {
+        "text_mma25cp": commessa_code,
+        "text_mma2wvp6": nome_progetto,
+        "color_mma2drtw": {"label": tipologia_consegna},
+        "color_mma2fjwg": {"label": stato_ddt},
+    }
+    if referente:
+        log_values["text_mma26z0r"] = referente
+    if telefono:
+        clean_tel = "".join(ch for ch in telefono if ch.isdigit() or ch == "+")
+        if clean_tel:
+            log_values["phone_mma2m471"] = {"phone": clean_tel, "countryShortName": "IT"}
+    if email_addr:
+        log_values["email_mma2vc60"] = {"email": email_addr, "text": email_addr}
+    if data_prevista:
+        log_values["date_mma2b5xq"] = {"date": data_prevista}
+    if colli:
+        log_values["numeric_mma28x53"] = colli
+    if dim_peso:
+        log_values["text_mma2wk1y"] = dim_peso
+    note_parts = [p for p in (f"Note Imballo: {note_imb}" if note_imb else "", f"Note CQ: {note_cq}" if note_cq else "") if p]
+    if note_parts:
+        log_values["long_text_mma2qsgh"] = {"text": "\n".join(note_parts)}
+
+    if existing_log:
+        log_id = str(existing_log["id"])
+        _mark_bot_dept_write(BOARD_LOGISTICA_NEW, log_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_LOGISTICA_NEW}, item_id: {log_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps(log_values)},
+        )
+        action_taken = f"Updated #{log_id}"
+    else:
+        init_cons = "Pronto per Ritiro" if "ritira" in tipologia_consegna.lower() else "Da organizzare"
+        log_values["color_mma2tsaw"] = {"label": init_cons}
+        res_c = monday_query(
+            "mutation ($bid: ID!, $gid: String!, $name: String!, $val: JSON!) { create_item(board_id: $bid, group_id: $gid, item_name: $name, column_values: $val) { id } }",
+            {
+                "bid": BOARD_LOGISTICA_NEW,
+                "gid": GROUP_LOG_DA_SPEDIRE,
+                "name": item_name,
+                "val": json.dumps(log_values),
+            },
+        )
+        log_id = str((res_c.get("data", {}).get("create_item") or {}).get("id") or "")
+        if log_id:
+            _mark_bot_dept_write(BOARD_LOGISTICA_NEW, log_id)
+            monday_query(
+                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                {
+                    "item_id": log_id,
+                    "body": f"📦 <b>[PRONTO PER SPEDIZIONE]</b> CQ Approvato & Imballato per <b>{item_name}</b> ({commessa_code}). Tipologia: <b>{tipologia_consegna}</b> | Colli: <b>{colli or 'N/D'}</b> | Stato DDT: <b>{stato_ddt}</b>.",
+                },
+            )
+        action_taken = f"Created #{log_id}"
+
+    # Copia foto imballo da CQ & IMBALLAGGIO (se presenti)
+    if log_id and cq_item and cq_item.get("assets"):
+        _sync_missing_assets_and_updates(
+            cq_item.get("assets", []),
+            [],
+            log_id,
+            existing_log,
+            lambda _fname: "file_mma2sd7y",
+        )
+
+    return {"ok": bool(log_id), "log_item_id": log_id, "commessa": commessa_code, "result": action_taken}
+
+
+def sync_cq_imballaggio_progress(cq_item_id: str, column_id: str, new_label: str) -> dict:
+    """
+    Gestisce gli eventi da CQ & IMBALLAGGIO (5110293635):
+    - Specchia sempre Controllo Qualità e Imballaggio su GESTIONE PROGETTI NEW e AMMINISTRAZIONE NEW.
+    - Se Controllo Qualità = DA REVISIONARE -> sposta in 'In Revisione', blocca GP NEW e avvisa i reparti.
+    - Se Controllo Qualità = APPROVATO e Imballaggio in (IMBALLATO, NON SERVE) ->
+      sposta in 'Pronto per Spedizione', aggiorna AMMINISTRAZIONE NEW ('Pronto per Consegna' + alert DDT)
+      e crea/aggiorna automaticamente la scheda su LOGISTICA NEW (5110293640).
+    """
+    if _is_bot_dept_echo(BOARD_CQ_IMBALLAGGIO, str(cq_item_id)):
+        logger.info("🔇 [CQ->DOWNSTREAM] Ignoro webhook echo su CQ #%s col %s", cq_item_id, column_id)
+        return {"ok": True, "skipped": "bot_echo"}
+
+    cq_item = _fetch_single_item(str(cq_item_id))
+    if not cq_item:
+        return {"ok": False, "reason": "Item CQ non trovato"}
+
+    item_name = cq_item["name"].strip()
+    cq_cols = {c["id"]: (c.get("text") or "").strip() for c in cq_item.get("column_values", [])}
+    commessa_code = cq_cols.get("text_mma266ad") or ""
+    cq_status = cq_cols.get("color_mma2b1z4") or ""
+    imb_status = cq_cols.get("color_mma2ewt0") or ""
+    colli = cq_cols.get("numeric_mma23fg5") or ""
+    dim_peso = cq_cols.get("text_mma29161") or ""
+    note_cq = cq_cols.get("long_text_mma267y5") or ""
+    tipologia = cq_cols.get("color_mma2r9k1") or "Da definire"
+
+    gp_map = fetch_department_existing_items(BOARD_GESTIONE_PROGETTI_NEW, "text_mm51yk45")
+    gp_item = gp_map.get(commessa_code) or gp_map.get(item_name.lower())
+    gp_id = str(gp_item["id"]) if gp_item else ""
+
+    adm_map = fetch_department_existing_items(BOARD_AMMINISTRAZIONE_NEW, "text_mm8y3t4q")
+    adm_item = adm_map.get(commessa_code) or adm_map.get(item_name.lower())
+    adm_id = str(adm_item["id"]) if adm_item else ""
+
+    gp_updates = {}
+    adm_updates = {}
+    if cq_status in ("DA FARE", "IN CORSO", "APPROVATO", "DA REVISIONARE"):
+        gp_updates["color_mma2wdgp"] = {"label": cq_status}
+        adm_cq = "DA FARE" if cq_status == "IN CORSO" else cq_status
+        adm_updates["color_mm8yhrqg"] = {"label": adm_cq}
+    if imb_status in ("DA FARE", "IN CORSO", "IMBALLATO", "NON SERVE"):
+        gp_updates["color_mma2g1y4"] = {"label": imb_status}
+
+    log_res = None
+
+    # Caso 1: Controllo Qualità DA REVISIONARE (Non Conformità)
+    if cq_status == "DA REVISIONARE":
+        _move_item_to_group(cq_item_id, GROUP_CQ_REVISIONE)
+        gp_updates["color_mm45raj9"] = {"label": "Bloccato"}
+        if gp_id and _should_post_gp_update(gp_id, BOARD_CQ_IMBALLAGGIO, "cq_rejected", note_cq or "DA REVISIONARE"):
+            note_txt = f" Motivo: {note_cq}" if note_cq else ""
+            monday_query(
+                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                {
+                    "item_id": gp_id,
+                    "body": f"⚠️ <b>[CQ & IMBALLAGGIO]</b> Commessa <b>{item_name}</b> ({commessa_code}) segnata <b>DA REVISIONARE</b>.{note_txt}",
+                },
+            )
+            # Avvisa i reparti coinvolti
+            for r_board in (BOARD_TAGLIO_FRESA, BOARD_FINITURE):
+                r_it = fetch_department_existing_items(r_board, "text_mkvq6d5t").get(commessa_code)
+                if r_it:
+                    monday_query(
+                        "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                        {
+                            "item_id": str(r_it["id"]),
+                            "body": f"⚠️ <b>[NON CONFORMITÀ CQ]</b> La commessa <b>{item_name}</b> ({commessa_code}) è stata rimandata in revisione dal Controllo Qualità.{note_txt}",
+                        },
+                    )
+
+    # Caso 2: CQ APPROVATO + IMBALLATO (o NON SERVE) -> sblocca LOGISTICA NEW & avvisa AMMINISTRAZIONE per DDT
+    elif cq_status == "APPROVATO" and imb_status in ("IMBALLATO", "NON SERVE"):
+        _move_item_to_group(cq_item_id, GROUP_CQ_PRONTO)
+        gp_updates["color_mm45raj9"] = {"label": "Fatto"}
+        gp_updates["color_mma2jyx8"] = {"label": "Pronto per Consegna"}
+        adm_updates["color_mm8yr340"] = {"label": "Pronto per Consegna"}
+
+        # Rileggi item completo GP NEW (con telefono/email/referente) per popolare LOGISTICA NEW
+        gp_full = _fetch_single_item(gp_id) if gp_id else None
+        log_res = sync_to_logistica_new(commessa_code or f"CQ-{cq_item_id}", gp_full or gp_item, cq_item=cq_item, adm_item=adm_item)
+
+        if adm_id and _should_post_gp_update(adm_id, BOARD_CQ_IMBALLAGGIO, "ready_for_ddt", "Pronto"):
+            monday_query(
+                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                {
+                    "item_id": adm_id,
+                    "body": f"📦 <b>[CQ & IMBALLAGGIO OK]</b> Commessa <b>{item_name}</b> ({commessa_code}) approvata e imballata. Colli: <b>{colli or 'N/D'}</b> | Dim/Peso: <b>{dim_peso or 'N/D'}</b> | Consegna: <b>{tipologia}</b>. ➔ <b>Pronta per emissione DDT</b>.",
+                },
+            )
+
+    if gp_id and gp_updates:
+        _mark_bot_dept_write(BOARD_GESTIONE_PROGETTI_NEW, gp_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_GESTIONE_PROGETTI_NEW}, item_id: {gp_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps(gp_updates)},
+        )
+
+    if adm_id and adm_updates:
+        _mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, adm_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_AMMINISTRAZIONE_NEW}, item_id: {adm_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps(adm_updates)},
+        )
+
+    return {
+        "ok": True,
+        "cq_item_id": str(cq_item_id),
+        "commessa": commessa_code,
+        "cq_status": cq_status,
+        "imb_status": imb_status,
+        "logistica_sync": log_res,
+    }
+
+
+def sync_logistica_progress(log_item_id: str, column_id: str, new_label: str) -> dict:
+    """
+    Gestisce gli eventi da LOGISTICA NEW (5110293640):
+    - Spedito / In Transito -> sposta in 'In Transito / Cantiere' + aggiorna GP NEW ('In Transito').
+    - Consegnato -> sposta in 'Consegnate', compila Data Consegna Effettiva se vuota,
+      aggiorna AMMINISTRAZIONE NEW ('Consegnato' + avviso Fattura Saldo) e GP NEW ('Consegnato'),
+      e se Fattura Saldo è già PAGATA chiude/archivia GP NEW.
+    - Stato DDT = DDT FIRMATO -> aggiorna AMMINISTRAZIONE NEW (DDT = FIRMATO) e copia eventuale file DDT firmato.
+    """
+    if _is_bot_dept_echo(BOARD_LOGISTICA_NEW, str(log_item_id)):
+        logger.info("🔇 [LOG->ADM/GP] Ignoro webhook echo su LOGISTICA NEW #%s col %s", log_item_id, column_id)
+        return {"ok": True, "skipped": "bot_echo"}
+
+    log_item = _fetch_single_item(str(log_item_id))
+    if not log_item:
+        return {"ok": False, "reason": "Item LOGISTICA NEW non trovato"}
+
+    item_name = log_item["name"].strip()
+    log_cols = {c["id"]: (c.get("text") or "").strip() for c in log_item.get("column_values", [])}
+    commessa_code = log_cols.get("text_mma25cp") or ""
+    stato_consegna = log_cols.get("color_mma2tsaw") or ""
+    stato_ddt = log_cols.get("color_mma2fjwg") or ""
+    data_eff = log_cols.get("date_mma2wvaf") or ""
+    corriere = log_cols.get("text_mma2dnhn") or ""
+
+    gp_map = fetch_department_existing_items(BOARD_GESTIONE_PROGETTI_NEW, "text_mm51yk45")
+    gp_item = gp_map.get(commessa_code) or gp_map.get(item_name.lower())
+    gp_id = str(gp_item["id"]) if gp_item else ""
+
+    adm_map = fetch_department_existing_items(BOARD_AMMINISTRAZIONE_NEW, "text_mm8y3t4q")
+    adm_item = adm_map.get(commessa_code) or adm_map.get(item_name.lower())
+    adm_id = str(adm_item["id"]) if adm_item else ""
+
+    gp_updates = {}
+    adm_updates = {}
+
+    if stato_consegna == "Spedito / In Transito":
+        _move_item_to_group(log_item_id, GROUP_LOG_IN_TRANSITO)
+        gp_updates["color_mma2jyx8"] = {"label": "In Transito"}
+        if gp_id and _should_post_gp_update(gp_id, BOARD_LOGISTICA_NEW, "in_transito", corriere or "In Transito"):
+            tr_txt = f" (Corriere/Tracking: {corriere})" if corriere else ""
+            monday_query(
+                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                {"item_id": gp_id, "body": f"🚚 <b>[LOGISTICA NEW]</b> Commessa <b>{item_name}</b> ({commessa_code}) spedita / in transito{tr_txt}."},
+            )
+
+    elif stato_consegna == "Consegnato":
+        _move_item_to_group(log_item_id, GROUP_LOG_CONSEGNATE)
+        if not data_eff:
+            today_iso = datetime.date.today().isoformat()
+            _mark_bot_dept_write(BOARD_LOGISTICA_NEW, str(log_item_id))
+            monday_query(
+                f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_LOGISTICA_NEW}, item_id: {log_item_id}, column_values: $val) {{ id }} }}",
+                {"val": json.dumps({"date_mma2wvaf": {"date": today_iso}})},
+            )
+            data_eff = today_iso
+
+        gp_updates["color_mma2jyx8"] = {"label": "Consegnato"}
+        adm_updates["color_mm8yr340"] = {"label": "Consegnato"}
+
+        if adm_id and _should_post_gp_update(adm_id, BOARD_LOGISTICA_NEW, "delivered", "Consegnato"):
+            monday_query(
+                "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                {
+                    "item_id": adm_id,
+                    "body": f"✅ <b>[LOGISTICA NEW]</b> Commessa <b>{item_name}</b> ({commessa_code}) <b>CONSEGNATA</b> il {data_eff}. Pronta per emissione/verifica <b>Fattura di Saldo</b>.",
+                },
+            )
+
+    if stato_ddt == "DDT FIRMATO":
+        adm_updates["color_mm8y87rn"] = {"label": "FIRMATO"}
+        if adm_id and log_item.get("assets"):
+            _sync_missing_assets_and_updates(
+                log_item.get("assets", []),
+                [],
+                adm_id,
+                adm_item,
+                lambda _fname: "file_mm8yydw",
+            )
+
+    if gp_id and gp_updates:
+        _mark_bot_dept_write(BOARD_GESTIONE_PROGETTI_NEW, gp_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_GESTIONE_PROGETTI_NEW}, item_id: {gp_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps(gp_updates)},
+        )
+
+    if adm_id and adm_updates:
+        _mark_bot_dept_write(BOARD_AMMINISTRAZIONE_NEW, adm_id)
+        monday_query(
+            f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_AMMINISTRAZIONE_NEW}, item_id: {adm_id}, column_values: $val) {{ id }} }}",
+            {"val": json.dumps(adm_updates)},
+        )
+        # Ricontrolla se ora è sia Consegnato sia Fattura Saldo = PAGATA -> Archivia su GP NEW
+        if stato_consegna == "Consegnato" and gp_id:
+            adm_refreshed = _fetch_single_item(adm_id)
+            _maybe_archive_completed_project(gp_id, commessa_code, adm_refreshed)
+
+    return {"ok": True, "log_item_id": str(log_item_id), "commessa": commessa_code, "stato_consegna": stato_consegna, "stato_ddt": stato_ddt}
+
+
+def sync_amministrazione_progress(adm_item_id: str, column_id: str, new_label: str) -> dict:
+    """
+    Gestisce gli eventi da AMMINISTRAZIONE NEW (5107455153):
+    - DDT (color_mm8y87rn) / Documento DDT (file_mm8yydw) -> sincronizza Stato DDT e PDF su LOGISTICA NEW (5110293640).
+    - Fattura Saldo = PAGATA + Consegna = Consegnato -> archivia automaticamente la commessa su GESTIONE PROGETTI NEW.
+    """
+    if _is_bot_dept_echo(BOARD_AMMINISTRAZIONE_NEW, str(adm_item_id)):
+        logger.info("🔇 [ADM->LOG/GP] Ignoro webhook echo su AMMINISTRAZIONE NEW #%s col %s", adm_item_id, column_id)
+        return {"ok": True, "skipped": "bot_echo"}
+
+    adm_item = _fetch_single_item(str(adm_item_id))
+    if not adm_item:
+        return {"ok": False, "reason": "Item AMMINISTRAZIONE NEW non trovato"}
+
+    item_name = adm_item["name"].strip()
+    adm_cols = {c["id"]: (c.get("text") or "").strip() for c in adm_item.get("column_values", [])}
+    commessa_code = adm_cols.get("text_mm8y3t4q") or ""
+    ddt_status = adm_cols.get("color_mm8y87rn", "").upper()
+    consegna_status = adm_cols.get("color_mm8yr340", "")
+    saldo_status = adm_cols.get("color_mm8yk54d", "").upper()
+
+    # 1. Sincronizza stato DDT e allegato Documento DDT su LOGISTICA NEW (se presente)
+    log_updated = False
+    if column_id in ("color_mm8y87rn", "file_mm8yydw") and commessa_code:
+        log_map = fetch_department_existing_items(BOARD_LOGISTICA_NEW, "text_mma25cp")
+        log_it = log_map.get(commessa_code) or log_map.get(item_name.lower())
+        if log_it:
+            log_id = str(log_it["id"])
+            if ddt_status == "FIRMATO":
+                log_ddt = "DDT FIRMATO"
+            elif ddt_status == "FATTO":
+                log_ddt = "DDT PRONTO"
+            else:
+                log_ddt = "IN ATTESA DDT"
+
+            _mark_bot_dept_write(BOARD_LOGISTICA_NEW, log_id)
+            monday_query(
+                f"mutation ($val: JSON!) {{ change_multiple_column_values(board_id: {BOARD_LOGISTICA_NEW}, item_id: {log_id}, column_values: $val) {{ id }} }}",
+                {"val": json.dumps({"color_mma2fjwg": {"label": log_ddt}})},
+            )
+            log_updated = True
+
+            # Propaga solo gli asset della colonna Documento DDT (file_mm8yydw) se presenti
+            ddt_col_raw = next((c for c in adm_item.get("column_values", []) if c["id"] == "file_mm8yydw"), None)
+            ddt_asset_ids = set()
+            if ddt_col_raw and ddt_col_raw.get("value"):
+                try:
+                    parsed = json.loads(ddt_col_raw["value"])
+                    for f in parsed.get("files") or []:
+                        if f.get("assetId"):
+                            ddt_asset_ids.add(str(f["assetId"]))
+                except Exception:
+                    pass
+            ddt_assets = [a for a in adm_item.get("assets", []) if str(a.get("id")) in ddt_asset_ids]
+            if ddt_assets:
+                _sync_missing_assets_and_updates(
+                    ddt_assets,
+                    [],
+                    log_id,
+                    log_it,
+                    lambda _fname: "file_mma2zmg",
+                )
+
+            if ddt_status == "FATTO" and _should_post_gp_update(log_id, BOARD_AMMINISTRAZIONE_NEW, "ddt_ready", "FATTO"):
+                monday_query(
+                    "mutation ($item_id: ID!, $body: String!) { create_update(item_id: $item_id, body: $body) { id } }",
+                    {
+                        "item_id": log_id,
+                        "body": f"📄 <b>[AMMINISTRAZIONE NEW]</b> DDT emesso per <b>{item_name}</b> ({commessa_code}): spedizione sbloccata.",
+                    },
+                )
+
+    # 2. Chiusura automatica su GESTIONE PROGETTI NEW se Consegna=Consegnato & Fattura Saldo=PAGATA
+    archived = False
+    if column_id in ("color_mm8yk54d", "color_mm8yr340"):
+        gp_map = fetch_department_existing_items(BOARD_GESTIONE_PROGETTI_NEW, "text_mm51yk45")
+        gp_it = gp_map.get(commessa_code) or gp_map.get(item_name.lower())
+        if gp_it:
+            archived = _maybe_archive_completed_project(str(gp_it["id"]), commessa_code, adm_item)
+
+    return {
+        "ok": True,
+        "adm_item_id": str(adm_item_id),
+        "commessa": commessa_code,
+        "ddt_status": ddt_status,
+        "saldo_status": saldo_status,
+        "consegna_status": consegna_status,
+        "log_updated": log_updated,
+        "archived": archived,
+    }
 
 
 def sync_all_active_departments() -> dict:
