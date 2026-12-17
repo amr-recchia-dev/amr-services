@@ -120,10 +120,10 @@ AUTH_USERS = {
         "pin": "1537",
         "name": "Mauro Piccolotto",
         "email": "mauropiccolotto@gmail.com",
-        "department": "Taglio e Fresa",
+        "department": "Responsabile e Preposto",
         "is_commercial": False,
         "monday_id": None,
-        "label": "Reparto Taglio e Fresa"
+        "label": "Responsabile e Preposto (Produzione / Taglio & Fresa)"
     },
     "4839": {
         "pin": "4839",

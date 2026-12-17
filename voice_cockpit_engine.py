@@ -209,9 +209,11 @@ COMMERCIAL_ALLOWED_EMAILS = {
 }
 
 # Organizer autorizzati a organizzare squadra, assegnare compiti e gestire carichi in produzione:
-# Maurizio Nordio (Capo Produzione), Gary Innocente, Massimo Recchia, Alessandro Recchia + Riccardo Gazzola
+# Maurizio Nordio & Mauro Piccolotto (Responsabili Produzione — Verbale n° 10), Gary, Massimo, Alessandro + Riccardo
 ORGANIZER_EMAILS = {
     "produzione@amrrecchia.it",      # Maurizio Nordio (4682)
+    "mauropiccolotto@gmail.com",     # Mauro Piccolotto (1537)
+    "mauro@amrrecchia.it",           # Mauro Piccolotto (nuova email aziendale)
     "ordini@amrrecchia.it",          # Gary Innocente (6198)
     "info@amrrecchia.it",            # Massimo Recchia (9276)
     "amministrazione@amrrecchia.it", # Alessandro Recchia (4921)
@@ -335,8 +337,10 @@ def get_user_role_tier(user: dict | None) -> str:
     email = (user.get("email") or "").strip().lower()
     if email in COMMERCIAL_ALLOWED_EMAILS:
         return "commercial"
+    if email in ORGANIZER_EMAILS:
+        return "management"
     dept = (user.get("department") or "").lower()
-    if any(k in dept for k in ("capo produzione", "progettazione", "direzione")):
+    if any(k in dept for k in ("capo produzione", "progettazione", "direzione", "responsabile e preposto")):
         return "management"
     return "operator"
 
